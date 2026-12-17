@@ -16,6 +16,7 @@ export function contrastRatio(foreground: string, background: string): number {
 }
 
 function block(css: string, selector: string): string {
+  // eslint-disable-next-line no-useless-escape
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
   return match?.[1] ?? '';

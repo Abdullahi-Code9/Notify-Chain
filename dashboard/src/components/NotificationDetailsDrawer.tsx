@@ -3,7 +3,7 @@ import type { BlockchainEvent } from '../types/event';
 import { formatTimestamp } from '../utils/formatTime';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { getEventTypePresentation } from '../utils/eventTypeMapping';
-import { formatRawPayload, copyPayloadToClipboard } from '../utils/payloadViewer';
+import { PayloadViewer } from './PayloadViewer';
 import { buildEventDetailHash } from '../utils/eventUrlState';
 
 type FetchState<T> =
@@ -64,72 +64,6 @@ export interface NotificationDetailsDrawerProps {
   fetchMetadata?: (event: BlockchainEvent) => Promise<NotificationDetailsMetadata>;
 }
 
-function PayloadNode({
-  label,
-  value,
-  depth = 0,
-}: {
-  label: string;
-  value: unknown;
-  depth?: number;
-}) {
-  const [visibleCount, setVisibleCount] = useState(100);
-  // Nested nodes start collapsed; only the root payload is expanded so large
-  // payloads stay scannable until an operator expands a specific branch.
-  const [open, setOpen] = useState(depth === 0);
-  const isArray = Array.isArray(value);
-  const isObject = value !== null && typeof value === 'object' && !isArray;
-
-  if (isArray || isObject) {
-    const entries = isArray
-      ? value.map((item, index) => [String(index), item] as const)
-      : Object.entries(value as Record<string, unknown>);
-    const kind = isArray ? 'Array' : 'Object';
-
-    return (
-      <details
-        className="drawer__payload-node"
-        open={open}
-        onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}
-      >
-        <summary
-          onClick={(event) => {
-            // jsdom does not emulate native <summary> toggling, so manage the
-            // expanded state explicitly for both browsers and tests.
-            event.preventDefault();
-            setOpen((previous) => !previous);
-          }}
-        >
-          {label}: {kind} ({entries.length})
-        </summary>
-        {open && (
-          <div className="drawer__payload-children">
-            {entries.slice(0, visibleCount).map(([key, child]) => (
-              <PayloadNode key={key} label={key} value={child} depth={depth + 1} />
-            ))}
-            {visibleCount < entries.length && (
-              <button
-                type="button"
-                className="drawer__action"
-                onClick={() => setVisibleCount((count) => count + 100)}
-              >
-                Show {Math.min(100, entries.length - visibleCount)} more
-              </button>
-            )}
-          </div>
-        )}
-      </details>
-    );
-  }
-
-  const displayValue = typeof value === 'string' ? JSON.stringify(value) : String(value);
-  return (
-    <div className="drawer__payload-leaf">
-      {label}: {displayValue}
-    </div>
-  );
-}
-
 export function NotificationDetailsDrawer({
   isOpen,
   notification,
@@ -140,7 +74,6 @@ export function NotificationDetailsDrawer({
     status: 'idle',
   });
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
-  const [isRawView, setIsRawView] = useState<boolean>(false);
 
   const resolvedFetcher = useMemo(
     () => fetchMetadata ?? (async (e: BlockchainEvent) => defaultMetadata(e)),
@@ -150,7 +83,6 @@ export function NotificationDetailsDrawer({
   useEffect(() => {
     if (!isOpen || !notification) {
       setFetchState({ status: 'idle' });
-      setIsRawView(false);
       return;
     }
 
@@ -199,31 +131,11 @@ export function NotificationDetailsDrawer({
     setCopyMessage(ok ? `${label} copied` : `Copy failed`);
   }, []);
 
-  const handleCopyPayload = useCallback(async () => {
-    if (!notification) return;
-    const res = await copyPayloadToClipboard(notification.value);
-    if (res.success) {
-      setCopyMessage(res.isJson ? 'Payload copied as valid JSON' : 'Payload copied');
-    } else {
-      setCopyMessage('Copy failed');
-    }
-  }, [notification]);
-
   if (!isOpen || !notification) {
     return null;
   }
 
   const presentation = getEventTypePresentation(notification.eventName ?? notification.type);
-  const formattedPayload = formatRawPayload(notification.value);
-  let parsedPayload: unknown;
-  if (formattedPayload.isValidJson) {
-    try {
-      parsedPayload = JSON.parse(formattedPayload.formatted);
-    } catch {
-      parsedPayload = undefined;
-    }
-  }
-
   const sender =
     fetchState.status === 'success'
       ? fetchState.data.sender
@@ -353,77 +265,8 @@ export function NotificationDetailsDrawer({
             </span>
           </div>
 
-          {/* Raw Event Payload Viewer (Issue #609) & Payload Copy Action (Issue #610) */}
-          <div className="drawer__row drawer__row--stack">
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                width: '100%',
-                marginBottom: '6px',
-              }}
-            >
-              <span className="drawer__label">Payload</span>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  type="button"
-                  className="drawer__action"
-                  onClick={() => setIsRawView(!isRawView)}
-                  aria-label={isRawView ? 'Switch to formatted view' : 'Switch to raw JSON view'}
-                >
-                  {isRawView ? 'Standard View' : 'Raw JSON View'}
-                </button>
-                <button
-                  type="button"
-                  className="drawer__action"
-                  onClick={() => void handleCopyPayload()}
-                  aria-label="Copy event payload"
-                >
-                  Copy Payload
-                </button>
-              </div>
-            </div>
-
-            {isRawView ? (
-              <div className="drawer__raw-container" style={{ width: '100%' }}>
-                {formattedPayload.hasRedactions && (
-                  <p
-                    className="drawer__muted"
-                    style={{ fontSize: '12px', color: '#e5c07b', marginBottom: '4px' }}
-                  >
-                    🔒 Sensitive configuration values have been redacted.
-                  </p>
-                )}
-                <pre
-                  className="drawer__payload drawer__payload--raw"
-                  style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
-                  title={formattedPayload.formatted}
-                >
-                  {formattedPayload.formatted}
-                </pre>
-              </div>
-            ) : (
-              <div className="drawer__payload" aria-label="Structured event payload">
-                {parsedPayload !== undefined &&
-                parsedPayload !== null &&
-                typeof parsedPayload === 'object' ? (
-                  <PayloadNode label="payload" value={parsedPayload} />
-                ) : (
-                  <pre title={formattedPayload.formatted}>{formattedPayload.formatted}</pre>
-                )}
-              </div>
-            )}
-
-            <button
-              type="button"
-              className="drawer__action"
-              style={{ display: 'none' }} // Legacy hidden copy button fallback for existing test selectors
-              onClick={() => void tryCopy('Payload', notification.value)}
-            >
-              Copy
-            </button>
-          </div>
+          {/* Structured payload viewer with syntax highlighting (#1282) */}
+          <PayloadViewer value={notification.value} className="drawer__payload" />
         </section>
 
         <section className="drawer__section">
