@@ -97,6 +97,7 @@ export function EventExplorerPage() {
   const setTxHashFilter = useEventStore((state) => state.setTxHashFilter);
   const setDateFrom = useEventStore((state) => state.setDateFrom);
   const setDateTo = useEventStore((state) => state.setDateTo);
+  const setCategoryFilter = useEventStore((state) => state.setCategoryFilter);
   // Re-fetch whenever lastFetchedAt is reset to 0 (via invalidateEvents()) so
   // that a successful blockchain status-change transaction is reflected on the
   // next render cycle without requiring a full hard refresh.
@@ -225,6 +226,7 @@ export function EventExplorerPage() {
     filters.search,
     filters.contractAddress,
     filters.eventType,
+    filters.category,
     filters.status,
     filters.dateFrom,
     filters.dateTo,
@@ -292,12 +294,14 @@ export function EventExplorerPage() {
     setSearch('');
     setContractFilter('all');
     setEventTypeFilter('all');
+    setCategoryFilter('all');
     setStatusFilter('all');
     setTxHashFilter('');
     setDateFrom('');
     setDateTo('');
     setPage(1);
   }, [
+    setCategoryFilter,
     setContractFilter,
     setDateFrom,
     setDateTo,

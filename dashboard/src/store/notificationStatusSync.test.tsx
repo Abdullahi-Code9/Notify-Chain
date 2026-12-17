@@ -49,6 +49,7 @@ beforeEach(() => {
       search: '',
       contractAddress: 'all',
       eventType: 'all',
+      category: 'all',
       status: 'all',
       dateFrom: '',
       dateTo: '',

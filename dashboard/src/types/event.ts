@@ -89,6 +89,12 @@ export interface EventFilters {
   search: string;
   contractAddress: string;
   eventType: string;
+  /**
+   * Event category filter (#1278): presentation category such as
+   * "Notification", "Group", "Admin", "Financial" or "System".
+   * "all" disables the filter.
+   */
+  category: string;
   status: NotificationReadFilter;
   dateFrom: string; // ISO date string "YYYY-MM-DD" or ""
   dateTo: string; // ISO date string "YYYY-MM-DD" or ""

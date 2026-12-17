@@ -22,6 +22,7 @@ interface EventStoreState {
   setSearch: (search: string) => void;
   setContractFilter: (contractAddress: string) => void;
   setEventTypeFilter: (eventType: string) => void;
+  setCategoryFilter: (category: string) => void;
   setStatusFilter: (status: EventFilters['status']) => void;
   setDateFrom: (dateFrom: string) => void;
   setDateTo: (dateTo: string) => void;
@@ -68,6 +69,7 @@ export const useEventStore = create<EventStoreState>((set) => ({
     search: '',
     contractAddress: 'all',
     eventType: 'all',
+    category: 'all',
     status: 'all',
     dateFrom: '',
     dateTo: '',
@@ -114,6 +116,14 @@ export const useEventStore = create<EventStoreState>((set) => ({
       filters: {
         ...state.filters,
         eventType,
+      },
+    })),
+
+  setCategoryFilter: (category) =>
+    set((state) => ({
+      filters: {
+        ...state.filters,
+        category,
       },
     })),
 
@@ -212,6 +222,7 @@ export function selectFilteredEvents(state: EventStoreState): BlockchainEvent[] 
     filters.dateTo,
     filters.txHash,
     filters.sortBy ?? 'newest',
+    filters.category,
   );
 }
 
