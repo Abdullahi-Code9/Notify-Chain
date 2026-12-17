@@ -137,9 +137,7 @@ describe('ConsoleNotificationProvider', () => {
       await provider.send(mockEvent);
 
       const groupCalls = consoleSpy.log.mock.calls;
-      const topicsLogged = groupCalls.some((call) =>
-        JSON.stringify(call).includes('Topics')
-      );
+      const topicsLogged = groupCalls.some((call) => JSON.stringify(call).includes('Topics'));
       expect(topicsLogged).toBe(true);
     });
 

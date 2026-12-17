@@ -164,7 +164,10 @@ describe('Notification workflow with wallet connected', () => {
     const events = await fetchEvents('http://localhost:8787/api/events');
     expect(events).toHaveLength(1);
     expect(events[0].eventId).toBe('evt-wallet-1');
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/api/events');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8787/api/events',
+      expect.objectContaining({ signal: expect.anything() }),
+    );
   });
 });
 

@@ -68,14 +68,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   componentDidCatch(error: Error, info: ErrorInfo): void {
     const section = this.props.section ?? 'Unknown section';
 
-    // Log without exposing potentially sensitive payload values — only name + message.
-    console.error(
-      `[ErrorBoundary] Caught error in "${section}":`,
-      error.name,
-      error.message,
-      // Component stack is diagnostic, not sensitive.
-      info.componentStack,
-    );
+    // Log without exposing potentially sensitive payload values or raw JS stack
+    // frames — only the section, error name and message are recorded.
+    console.error(`[ErrorBoundary] Caught error in "${section}":`, error.name, error.message);
 
     try {
       this.props.onError?.(error, info);
@@ -113,8 +108,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </span>
           <h2 className="error-boundary__title">{section} failed to load</h2>
           <p className="error-boundary__message">
-            An unexpected error occurred in this section. Other parts of the
-            dashboard are unaffected.
+            An unexpected error occurred. Other parts of the dashboard are unaffected.
           </p>
           <button
             type="button"

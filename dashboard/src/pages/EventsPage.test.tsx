@@ -27,6 +27,7 @@ describe('EventsPage loading skeletons', () => {
         search: '',
         contractAddress: 'all',
         eventType: 'all',
+        category: 'all',
         status: 'all',
         dateFrom: '',
         dateTo: '',

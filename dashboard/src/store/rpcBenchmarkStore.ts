@@ -3,10 +3,7 @@ import type { RpcEndpoint } from '../config/rpcEndpoints';
 import { DEFAULT_RPC_ENDPOINTS } from '../config/rpcEndpoints';
 import type { BenchmarkResult } from '../services/rpcBenchmarkService';
 import { runBenchmark } from '../services/rpcBenchmarkService';
-import {
-  getActiveRpcUrl,
-  setActiveRpcUrl,
-} from '../config/rpcConfig';
+import { getActiveRpcUrl, setActiveRpcUrl } from '../config/rpcConfig';
 
 export interface RpcBenchmarkState {
   endpoints: RpcEndpoint[];

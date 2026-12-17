@@ -7,7 +7,7 @@ import { WalletConnectButton } from '../components/WalletConnectButton';
 import { getEventsApiBaseUrl } from '../config/eventsApiUrl';
 import { useEventLoadingState } from '../hooks/useEventSelectors';
 import { useEventStore } from '../store/eventStore';
-import { fetchEvents, isListenerApiTimeoutError } from '../services/eventsApi';
+import { fetchEvents } from '../services/eventsApi';
 import { generateMockEvents } from '../utils/eventData';
 import { restoreWalletSession } from '../services/wallet';
 

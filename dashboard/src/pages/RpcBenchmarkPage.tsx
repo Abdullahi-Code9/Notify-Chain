@@ -39,21 +39,15 @@ function SummaryStrip({
         <span className="rpc-bench__summary-label">Tested</span>
       </div>
       <div className="rpc-bench__summary-item">
-        <span className="rpc-bench__summary-value rpc-bench__summary-value--ok">
-          {ok}
-        </span>
+        <span className="rpc-bench__summary-value rpc-bench__summary-value--ok">{ok}</span>
         <span className="rpc-bench__summary-label">Available</span>
       </div>
       <div className="rpc-bench__summary-item">
-        <span className="rpc-bench__summary-value rpc-bench__summary-value--fail">
-          {failed}
-        </span>
+        <span className="rpc-bench__summary-value rpc-bench__summary-value--fail">{failed}</span>
         <span className="rpc-bench__summary-label">Failed</span>
       </div>
       <div className="rpc-bench__summary-item">
-        <span className="rpc-bench__summary-value">
-          {fastest ? `${fastest.latencyMs}ms` : '—'}
-        </span>
+        <span className="rpc-bench__summary-value">{fastest ? `${fastest.latencyMs}ms` : '—'}</span>
         <span className="rpc-bench__summary-label">Fastest Latency</span>
       </div>
       <div className="rpc-bench__summary-item">
@@ -63,13 +57,8 @@ function SummaryStrip({
         <span className="rpc-bench__summary-label">Highest Block</span>
       </div>
       <div className="rpc-bench__summary-item">
-        <span
-          className="rpc-bench__summary-value"
-          title={activeRpcUrl}
-        >
-          {activeRpcUrl.length > 30
-            ? activeRpcUrl.slice(0, 30) + '...'
-            : activeRpcUrl}
+        <span className="rpc-bench__summary-value" title={activeRpcUrl}>
+          {activeRpcUrl.length > 30 ? activeRpcUrl.slice(0, 30) + '...' : activeRpcUrl}
         </span>
         <span className="rpc-bench__summary-label">Active Endpoint</span>
       </div>
@@ -79,9 +68,7 @@ function SummaryStrip({
 
 function ResultRow({ result, maxBlock }: { result: BenchmarkResult; maxBlock: number }) {
   const blockDiff =
-    result.blockHeight !== null && maxBlock > 0
-      ? maxBlock - result.blockHeight
-      : null;
+    result.blockHeight !== null && maxBlock > 0 ? maxBlock - result.blockHeight : null;
 
   return (
     <tr
@@ -132,11 +119,7 @@ function ResultRow({ result, maxBlock }: { result: BenchmarkResult; maxBlock: nu
       </td>
       <td className="rpc-bench__cell rpc-bench__cell--status">
         <span className={statusBadgeClass(result.status)}>
-          {result.status === 'ok'
-            ? 'Available'
-            : result.status === 'timeout'
-              ? 'Timeout'
-              : 'Error'}
+          {result.status === 'ok' ? 'Available' : result.status === 'timeout' ? 'Timeout' : 'Error'}
         </span>
         {result.errorMessage && (
           <span className="rpc-bench__error-msg" title={result.errorMessage}>
@@ -160,12 +143,24 @@ function ResultTable({ results }: { results: BenchmarkResult[] }) {
       <table className="rpc-bench__table" role="grid" aria-label="Benchmark results">
         <thead>
           <tr>
-            <th className="rpc-bench__th" scope="col">Rank</th>
-            <th className="rpc-bench__th" scope="col">Endpoint</th>
-            <th className="rpc-bench__th" scope="col">Latency</th>
-            <th className="rpc-bench__th" scope="col">Block Height</th>
-            <th className="rpc-bench__th" scope="col">Sync</th>
-            <th className="rpc-bench__th" scope="col">Status</th>
+            <th className="rpc-bench__th" scope="col">
+              Rank
+            </th>
+            <th className="rpc-bench__th" scope="col">
+              Endpoint
+            </th>
+            <th className="rpc-bench__th" scope="col">
+              Latency
+            </th>
+            <th className="rpc-bench__th" scope="col">
+              Block Height
+            </th>
+            <th className="rpc-bench__th" scope="col">
+              Sync
+            </th>
+            <th className="rpc-bench__th" scope="col">
+              Status
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -178,11 +173,7 @@ function ResultTable({ results }: { results: BenchmarkResult[] }) {
   );
 }
 
-function AddEndpointForm({
-  onAdd,
-}: {
-  onAdd: (ep: RpcEndpoint) => void;
-}) {
+function AddEndpointForm({ onAdd }: { onAdd: (ep: RpcEndpoint) => void }) {
   const [label, setLabel] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
@@ -343,8 +334,8 @@ export function RpcBenchmarkPage() {
           <p className="rpc-bench__eyebrow">Diagnostics</p>
           <h1 className="rpc-bench__title">RPC Endpoint Benchmark</h1>
           <p className="rpc-bench__lead">
-            Test multiple Soroban RPC endpoints in parallel to find the fastest
-            available node for your network.
+            Test multiple Soroban RPC endpoints in parallel to find the fastest available node for
+            your network.
           </p>
         </div>
         <div className="rpc-bench__header-actions">
@@ -356,24 +347,22 @@ export function RpcBenchmarkPage() {
           >
             {isRunning ? 'Running...' : 'Run Benchmark'}
           </button>
-          {results.length > 0 &&
-            results.some((r) => r.status === 'ok') && (
-              <button
-                type="button"
-                className="rpc-bench__btn rpc-bench__btn--connect"
-                onClick={handleConnect}
-              >
-                Connect to Fastest Endpoint
-              </button>
-            )}
+          {results.length > 0 && results.some((r) => r.status === 'ok') && (
+            <button
+              type="button"
+              className="rpc-bench__btn rpc-bench__btn--connect"
+              onClick={handleConnect}
+            >
+              Connect to Fastest Endpoint
+            </button>
+          )}
         </div>
       </header>
 
       {/* Connected confirmation */}
       {connectedUrl && (
         <div className="rpc-bench__connected" role="status">
-          <strong>Connected!</strong> Active RPC set to{' '}
-          <code>{connectedUrl}</code>
+          <strong>Connected!</strong> Active RPC set to <code>{connectedUrl}</code>
         </div>
       )}
 
@@ -381,11 +370,7 @@ export function RpcBenchmarkPage() {
       {error && (
         <div className="rpc-bench__error-banner" role="alert">
           <strong>Error:</strong> {error}
-          <button
-            type="button"
-            onClick={runTests}
-            className="rpc-bench__error-banner__retry"
-          >
+          <button type="button" onClick={runTests} className="rpc-bench__error-banner__retry">
             Retry
           </button>
         </div>
@@ -404,7 +389,9 @@ export function RpcBenchmarkPage() {
             <div key={ep.id} className="rpc-bench__endpoint-chip">
               <span className="rpc-bench__endpoint-chip-label">{ep.label}</span>
               <span className="rpc-bench__endpoint-chip-url">{ep.url}</span>
-              <span className={`rpc-bench__endpoint-chip-network rpc-bench__endpoint-chip-network--${ep.network}`}>
+              <span
+                className={`rpc-bench__endpoint-chip-network rpc-bench__endpoint-chip-network--${ep.network}`}
+              >
                 {ep.network}
               </span>
               {ep.url === activeRpcUrl && (
@@ -438,8 +425,7 @@ export function RpcBenchmarkPage() {
           <ResultTable results={results} />
         ) : (
           <p className="rpc-bench__empty">
-            No results yet. Click <strong>Run Benchmark</strong> to test your
-            configured endpoints.
+            No results yet. Click <strong>Run Benchmark</strong> to test your configured endpoints.
           </p>
         )}
       </section>

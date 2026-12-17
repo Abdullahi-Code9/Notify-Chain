@@ -57,11 +57,7 @@ describe('rendering', () => {
 
   it('renders custom confirm and cancel labels', () => {
     render(
-      <ConfirmationDialog
-        {...defaults}
-        confirmLabel="Yes, delete"
-        cancelLabel="No, keep it"
-      />,
+      <ConfirmationDialog {...defaults} confirmLabel="Yes, delete" cancelLabel="No, keep it" />,
     );
     expect(screen.getByTestId('confirmation-dialog-confirm')).toHaveTextContent('Yes, delete');
     expect(screen.getByTestId('confirmation-dialog-cancel')).toHaveTextContent('No, keep it');
@@ -210,8 +206,6 @@ describe('accessibility', () => {
     const dialog = screen.getByRole('alertdialog');
     const descId = dialog.getAttribute('aria-describedby');
     expect(descId).toBeTruthy();
-    expect(document.getElementById(descId!)).toHaveTextContent(
-      'This action cannot be undone',
-    );
+    expect(document.getElementById(descId!)).toHaveTextContent('This action cannot be undone');
   });
 });

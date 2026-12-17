@@ -10,9 +10,12 @@ beforeEach(() => {
       search: '',
       contractAddress: 'all',
       eventType: 'all',
+      category: 'all',
       status: 'all',
       dateFrom: '',
       dateTo: '',
+      txHash: '',
+      sortBy: 'newest',
     },
   });
 
@@ -31,32 +34,21 @@ describe('NotificationSearchBar', () => {
   it('renders search input and all status buttons', () => {
     render(<NotificationSearchBar />);
 
-    expect(
-      screen.getByLabelText(/search notifications/i),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/search notifications/i)).toBeInTheDocument();
 
-    expect(
-      screen.getByRole('button', { name: /^all$/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^all$/i })).toBeInTheDocument();
 
-    expect(
-      screen.getByRole('button', { name: /^unread$/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^unread$/i })).toBeInTheDocument();
 
-    expect(
-      screen.getByRole('button', { name: /^read$/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^read$/i })).toBeInTheDocument();
   });
 
   it('debounces search input — store not updated immediately', () => {
     render(<NotificationSearchBar />);
 
-    fireEvent.change(
-      screen.getByLabelText(/search notifications/i),
-      {
-        target: { value: 'TaskCreated' },
-      },
-    );
+    fireEvent.change(screen.getByLabelText(/search notifications/i), {
+      target: { value: 'TaskCreated' },
+    });
 
     // Before debounce fires, store should still be empty
     expect(getStore().filters.search).toBe('');
@@ -65,12 +57,9 @@ describe('NotificationSearchBar', () => {
   it('updates store after debounce delay', () => {
     render(<NotificationSearchBar />);
 
-    fireEvent.change(
-      screen.getByLabelText(/search notifications/i),
-      {
-        target: { value: 'TaskCreated' },
-      },
-    );
+    fireEvent.change(screen.getByLabelText(/search notifications/i), {
+      target: { value: 'TaskCreated' },
+    });
 
     act(() => jest.advanceTimersByTime(300));
 
@@ -80,33 +69,26 @@ describe('NotificationSearchBar', () => {
   it('sets status filter when status button clicked', () => {
     render(<NotificationSearchBar />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /^unread$/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /^unread$/i }));
 
     expect(getStore().filters.status).toBe('unread');
 
-    expect(
-      screen.getByRole('button', { name: /^unread$/i }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^unread$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('sets dateFrom and dateTo', () => {
     render(<NotificationSearchBar />);
 
-    fireEvent.change(
-      screen.getByLabelText(/filter from date/i),
-      {
-        target: { value: '2026-01-01' },
-      },
-    );
+    fireEvent.change(screen.getByLabelText(/filter from date/i), {
+      target: { value: '2026-01-01' },
+    });
 
-    fireEvent.change(
-      screen.getByLabelText(/filter to date/i),
-      {
-        target: { value: '2026-01-31' },
-      },
-    );
+    fireEvent.change(screen.getByLabelText(/filter to date/i), {
+      target: { value: '2026-01-31' },
+    });
 
     expect(getStore().filters.dateFrom).toBe('2026-01-01');
     expect(getStore().filters.dateTo).toBe('2026-01-31');
@@ -115,36 +97,23 @@ describe('NotificationSearchBar', () => {
   it('shows clear button only when filters are active', () => {
     render(<NotificationSearchBar />);
 
-    expect(
-      screen.queryByRole('button', { name: /clear/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /clear/i })).not.toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /^unread$/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /^unread$/i }));
 
-    expect(
-      screen.getByRole('button', { name: /clear/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
   });
 
   it('clear button resets all filters', () => {
     render(<NotificationSearchBar />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /^unread$/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /^unread$/i }));
 
-    fireEvent.change(
-      screen.getByLabelText(/filter from date/i),
-      {
-        target: { value: '2026-01-01' },
-      },
-    );
+    fireEvent.change(screen.getByLabelText(/filter from date/i), {
+      target: { value: '2026-01-01' },
+    });
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /clear/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /clear/i }));
 
     act(() => jest.advanceTimersByTime(300));
 
@@ -158,20 +127,15 @@ describe('NotificationSearchBar', () => {
   it('renders transaction hash input', () => {
     render(<NotificationSearchBar />);
 
-    expect(
-      screen.getByLabelText(/filter by transaction hash/i),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/filter by transaction hash/i)).toBeInTheDocument();
   });
 
   it('debounces txHash input — store not updated immediately', () => {
     render(<NotificationSearchBar />);
 
-    fireEvent.change(
-      screen.getByLabelText(/filter by transaction hash/i),
-      {
-        target: { value: 'abc123' },
-      },
-    );
+    fireEvent.change(screen.getByLabelText(/filter by transaction hash/i), {
+      target: { value: 'abc123' },
+    });
 
     expect(getStore().filters.txHash).toBe('');
   });
@@ -179,12 +143,9 @@ describe('NotificationSearchBar', () => {
   it('updates store txHash after debounce delay', () => {
     render(<NotificationSearchBar />);
 
-    fireEvent.change(
-      screen.getByLabelText(/filter by transaction hash/i),
-      {
-        target: { value: 'abc123' },
-      },
-    );
+    fireEvent.change(screen.getByLabelText(/filter by transaction hash/i), {
+      target: { value: 'abc123' },
+    });
 
     act(() => jest.advanceTimersByTime(300));
 
@@ -194,20 +155,13 @@ describe('NotificationSearchBar', () => {
   it('shows clear button when txHash is set and clears it', () => {
     render(<NotificationSearchBar />);
 
-    fireEvent.change(
-      screen.getByLabelText(/filter by transaction hash/i),
-      {
-        target: { value: 'deadbeef' },
-      },
-    );
+    fireEvent.change(screen.getByLabelText(/filter by transaction hash/i), {
+      target: { value: 'deadbeef' },
+    });
 
-    expect(
-      screen.getByRole('button', { name: /clear/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /clear/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /clear/i }));
 
     act(() => jest.advanceTimersByTime(300));
 
@@ -242,15 +196,7 @@ describe('filterEvents with new filter fields', () => {
       },
     ];
 
-    const result = filterEvents(
-      events,
-      '',
-      'all',
-      'all',
-      'unread',
-      '',
-      '',
-    );
+    const result = filterEvents(events, '', 'all', 'all', 'unread', '', '');
 
     expect(result).toHaveLength(1);
     expect(result[0].eventId).toBe('1');
@@ -292,16 +238,7 @@ describe('filterEvents with new filter fields', () => {
       },
     ];
 
-    const result = filterEvents(
-      events,
-      '',
-      'all',
-      'all',
-      'all',
-      '',
-      '',
-      'aabb',
-    );
+    const result = filterEvents(events, '', 'all', 'all', 'all', '', '', 'aabb');
 
     expect(result).toHaveLength(1);
     expect(result[0].eventId).toBe('1');
@@ -332,16 +269,7 @@ describe('filterEvents with new filter fields', () => {
       },
     ];
 
-    const result = filterEvents(
-      events,
-      '',
-      'all',
-      'all',
-      'all',
-      '',
-      '',
-      '',
-    );
+    const result = filterEvents(events, '', 'all', 'all', 'all', '', '', '');
 
     expect(result).toHaveLength(2);
   });
@@ -384,19 +312,8 @@ describe('filterEvents with new filter fields', () => {
       },
     ];
 
-    const result = filterEvents(
-      events,
-      '',
-      'all',
-      'all',
-      'all',
-      '2026-01-01',
-      '2026-01-20',
-      '',
-    );
+    const result = filterEvents(events, '', 'all', 'all', 'all', '2026-01-01', '2026-01-20', '');
 
-    expect(
-      result.map((e: { eventId: string }) => e.eventId),
-    ).toEqual(['2', '1']);
+    expect(result.map((e: { eventId: string }) => e.eventId)).toEqual(['2', '1']);
   });
 });

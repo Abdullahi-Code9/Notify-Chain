@@ -39,10 +39,7 @@ export interface ConfirmationDialogProps {
   variant?: 'danger' | 'primary';
 }
 
-const FOCUSABLE_SELECTOR = [
-  'button:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(', ');
+const FOCUSABLE_SELECTOR = ['button:not([disabled])', '[tabindex]:not([tabindex="-1"])'].join(', ');
 
 export function ConfirmationDialog({
   isOpen,

@@ -50,7 +50,7 @@ describe('WebhookProvider', () => {
           new WebhookProvider({
             enabled: true,
             webhookUrl: '',
-          })
+          }),
       ).toThrow('webhookUrl is required');
     });
 
@@ -120,7 +120,7 @@ describe('WebhookProvider', () => {
       const result = await provider.send(mockEvent);
 
       expect(result.status).toBe('skipped');
-      expect((global.fetch as jest.Mock)).not.toHaveBeenCalled();
+      expect(global.fetch as jest.Mock).not.toHaveBeenCalled();
     });
   });
 
@@ -205,7 +205,7 @@ describe('WebhookProvider', () => {
     it('should handle network timeouts', async () => {
       (global.fetch as jest.Mock).mockImplementationOnce(() => {
         const error = new Error('The operation was aborted');
-        (error as any).name = 'AbortError';
+        Object.assign(error, { name: 'AbortError' });
         return Promise.reject(error);
       });
 
@@ -238,7 +238,7 @@ describe('WebhookProvider', () => {
         webhookUrl: 'https://api.example.com/webhook',
         headers: {
           'X-Custom-Header': 'value',
-          'Authorization': 'Bearer token',
+          Authorization: 'Bearer token',
         },
       });
 

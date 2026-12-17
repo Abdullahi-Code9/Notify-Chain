@@ -73,31 +73,15 @@ export function EmptyState({
 }: EmptyStateProps) {
   const body = message ?? description ?? '';
 
-  const classes = [
-    'empty-state',
-    `empty-state--${size}`,
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const classes = ['empty-state', `empty-state--${size}`, className].filter(Boolean).join(' ');
 
   return (
     <div className={classes} role={role} aria-live="polite">
-      <div className="empty-state__icon">
-        {renderIcon(icon)}
-      </div>
+      <div className="empty-state__icon">{renderIcon(icon)}</div>
 
-      {title && (
-        <h2 className="empty-state__title">
-          {title}
-        </h2>
-      )}
+      {title && <h2 className="empty-state__title">{title}</h2>}
 
-      {body && (
-        <p className="empty-state__message empty-state__description">
-          {body}
-        </p>
-      )}
+      {body && <p className="empty-state__message empty-state__description">{body}</p>}
 
       {children}
 

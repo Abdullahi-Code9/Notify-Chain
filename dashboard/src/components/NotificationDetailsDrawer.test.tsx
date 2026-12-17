@@ -124,20 +124,25 @@ describe('NotificationDetailsDrawer', () => {
     });
 
     const { container } = render(
-      <NotificationDetailsDrawer
-        isOpen={true}
-        notification={notification}
-        onClose={() => {}}
-      />
+      <NotificationDetailsDrawer isOpen={true} notification={notification} onClose={() => {}} />,
     );
 
-    expect(screen.getByText('Payload')).toBeInTheDocument();
-    expect(container.querySelector('.drawer__payload')).toHaveTextContent('Object (2)');
-    expect(screen.getByText('detail: Object (1)')).toBeInTheDocument();
-    expect(screen.queryByText(/message: "hello"/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('detail: Object (1)'));
-    expect(screen.getByText('message: "hello"')).toBeInTheDocument();
-    expect(container.querySelector('.drawer__row--stack')).toBeTruthy();
+    // The payload viewer renders in place of the old hand-rolled tree.
+    expect(container.querySelector('[aria-label="Event payload viewer: payload"]')).toBeTruthy();
+
+    // The root node is expanded; the nested object label is visible.
+    expect(container.querySelector('.payload-viewer__tree')).toBeTruthy();
+
+    // "detail" key should be rendered as a node toggle.
+    const toggles = screen.getAllByRole('button', { name: /detail/i });
+    const detailToggle = toggles.find((btn) => btn.classList.contains('payload-viewer__toggle'));
+    expect(detailToggle).toBeTruthy();
+
+    // Clicking detail expands it to reveal message.
+    fireEvent.click(detailToggle!);
+    expect(screen.getByText('"hello"')).toBeInTheDocument();
+
+    expect(container.querySelector('.drawer__payload')).toBeTruthy();
   });
 
   it('keeps close and copy actions available in the drawer chrome', () => {
@@ -146,7 +151,7 @@ describe('NotificationDetailsDrawer', () => {
         isOpen={true}
         notification={makeNotification()}
         onClose={() => {}}
-      />
+      />,
     );
 
     expect(screen.getByRole('button', { name: 'Close drawer' })).toBeInTheDocument();

@@ -134,6 +134,8 @@ describe('EventExplorerTable column visibility (#1160)', () => {
     expect(screen.getByRole('columnheader', { name: /Kind/ })).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Kind'));
 
+    expect(screen.getByText('Unknown time').closest('time')).toBeNull();
+  });
     expect(screen.queryByRole('columnheader', { name: /Kind/ })).not.toBeInTheDocument();
     expect(document.querySelector('[data-column="kind"]')).toBeNull();
     expect(JSON.parse(localStorage.getItem('notify-chain-event-table-columns')!)).not.toContain(

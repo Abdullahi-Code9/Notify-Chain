@@ -1,4 +1,10 @@
 import type { BlockchainEvent, NotificationSortOption } from '../types/event';
+import { getEventTypePresentation } from './eventTypeMapping';
+
+/** Presentation category for an event, with a safe fallback (#1278). */
+export function getEventCategory(event: BlockchainEvent): string {
+  return getEventTypePresentation(event.eventName ?? event.type).category;
+}
 
 export function generateMockEvents(count: number): BlockchainEvent[] {
   const eventNames = [
@@ -88,6 +94,7 @@ export function filterEvents(
   dateTo = '',
   txHash = '',
   sortBy: NotificationSortOption = 'newest',
+  category = 'all',
   topics: string[] = [],
 ): BlockchainEvent[] {
   const normalizedSearch = search.trim().toLowerCase();
@@ -100,6 +107,7 @@ export function filterEvents(
   const filtered = events.filter((event) => {
     if (contractAddress !== 'all' && event.contractAddress !== contractAddress) return false;
     if (eventType !== 'all' && event.eventName !== eventType) return false;
+    if (category !== 'all' && getEventCategory(event) !== category) return false;
 
     if (topicSet.size > 0 && !(event.topic ?? []).some((t) => topicSet.has(t))) return false;
 

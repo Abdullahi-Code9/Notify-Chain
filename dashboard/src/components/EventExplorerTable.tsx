@@ -1,4 +1,4 @@
-import { useState, useCallback, memo, useMemo, useEffect, useRef } from 'react';
+import { useState, useCallback, memo, useEffect, useMemo, useRef, type UIEvent } from 'react';
 import type { BlockchainEvent } from '../types/event';
 import { EventExplorerCard } from './EventExplorerCard';
 import type { ContractStatus } from '../services/eventsApi';
@@ -25,6 +25,16 @@ export const DEFAULT_COLUMN_WIDTHS = [220, 160, 110, 180, 100, 160] as const;
 
 export const MIN_COLUMN_WIDTH = 80;
 
+/** Fixed row height used by the virtualized event window. */
+export const ROW_HEIGHT = 88;
+
+/** Extra rows rendered above and below the visible viewport. */
+const OVERSCAN = 8;
+
+/** Viewport height assumed before the real DOM measurement lands. */
+const FALLBACK_VIEWPORT_HEIGHT = 600;
+
+const COLUMN_LABELS = ['Contract', 'Event', 'Kind', 'Received', 'Ledger', 'Transaction'] as const;
 const COLUMN_LABELS = EVENT_COLUMNS.map((column) => column.label);
 const COLUMN_LABELS = [
   { id: 'contract', label: 'Contract' },
@@ -40,6 +50,8 @@ interface EventExplorerTableProps {
   onSelectEvent?: (event: BlockchainEvent) => void;
   contractStatuses?: ContractStatus[];
   onContractClick?: (contractAddress: string) => void;
+  /** Opens the dedicated detail route for an event row (#1279). */
+  onOpenDetail?: (event: BlockchainEvent) => void;
   density?: DashboardDensity;
   visibleColumns?: DashboardColumnId[];
 }
@@ -165,6 +177,8 @@ export const EventExplorerTable = memo(function EventExplorerTable({
   onSelectEvent,
   contractStatuses,
   onContractClick,
+  onOpenDetail,
+}: EventExplorerTableProps) {
   density = 'comfortable',
   visibleColumns = COLUMN_LABELS.map(({ id }) => id),
 }: EventExplorerTableProps) {
@@ -188,11 +202,30 @@ export const EventExplorerTable = memo(function EventExplorerTable({
 
   const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
 
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(FALLBACK_VIEWPORT_HEIGHT);
+
   const dragRef = useRef<{
     index: number;
     startX: number;
     startWidth: number;
   } | null>(null);
+
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  // Measure the scrollable body once it mounts so the virtualized window is
+  // sized from the real viewport instead of the fallback estimate.
+  const setBodyRef = useCallback((node: HTMLDivElement | null) => {
+    bodyRef.current = node;
+
+    if (node) {
+      setViewportHeight(node.clientHeight || FALLBACK_VIEWPORT_HEIGHT);
+    }
+  }, []);
+
+  const handleScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
+    setScrollTop(event.currentTarget.scrollTop);
+  }, []);
 
   const startResize = useCallback(
     (index: number, clientX: number) => {
@@ -249,6 +282,15 @@ export const EventExplorerTable = memo(function EventExplorerTable({
     };
   }, []);
 
+  // Reset the scroll window whenever the dataset identity changes.
+  useEffect(() => {
+    setScrollTop(0);
+
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [events]);
+
   const handleCopyContract = useCallback(async (address: string) => {
     try {
       await syncCopyText(address);
@@ -280,6 +322,16 @@ export const EventExplorerTable = memo(function EventExplorerTable({
     0,
   );
   const lastVisible = visibleColumns[visibleColumns.length - 1];
+
+  // Virtualization window: render only the rows that overlap the viewport
+  // (plus overscan) while a spacer reserves the full dataset height.
+  const visibleCount = Math.ceil(viewportHeight / ROW_HEIGHT) + OVERSCAN * 2;
+  const maxScrollTop = Math.max(0, events.length * ROW_HEIGHT - viewportHeight);
+  const clampedScrollTop = Math.min(scrollTop, maxScrollTop);
+  const startIndex = Math.max(0, Math.floor(clampedScrollTop / ROW_HEIGHT) - OVERSCAN);
+  const endIndex = Math.min(events.length, startIndex + visibleCount + OVERSCAN);
+
+  const visibleEvents = events.slice(startIndex, endIndex);
 
   return (
     <section className="event-explorer__table-wrapper">
@@ -341,6 +393,7 @@ export const EventExplorerTable = memo(function EventExplorerTable({
           );
         })}
         {COLUMN_LABELS.map((label, index) => (
+          <div key={label} className="event-explorer__column-header" role="columnheader">
           <div
             key={label}
             className="event-explorer__column-header"
@@ -364,6 +417,35 @@ export const EventExplorerTable = memo(function EventExplorerTable({
         ))}
       </div>
       <div
+        ref={setBodyRef}
+        className="event-explorer__table-body"
+        role="rowgroup"
+        onScroll={handleScroll}
+        style={{
+          ['--event-explorer-columns' as string]: gridTemplate,
+        }}
+      >
+        <div
+          className="event-explorer__table-spacer"
+          style={{ height: `${events.length * ROW_HEIGHT}px` }}
+        >
+          <div
+            className="event-explorer__table-window"
+            style={{ transform: `translateY(${startIndex * ROW_HEIGHT}px)` }}
+          >
+            {visibleEvents.map((event) => (
+              <EventExplorerCard
+                key={event.eventId}
+                event={event}
+                onCopyContract={handleCopyContract}
+                isCopied={isCopied(event.contractAddress)}
+                onSelect={handleSelectEvent}
+                onContractClick={onContractClick}
+                onOpenDetail={onOpenDetail}
+              />
+            ))}
+          </div>
+        </div>
         className="event-explorer__table-scroll"
         role="table"
         aria-label="Contract events"

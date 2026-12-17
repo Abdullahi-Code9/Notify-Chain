@@ -154,6 +154,21 @@ export function ActivityFeed() {
     setError(null);
 
     try {
+      try {
+        const data = await fetchActivityFeed(pageNum, size);
+
+        setEvents(data.events);
+        setTotal(data.total);
+      } catch {
+        // Fallback to stable mock data
+        const start = (pageNum - 1) * size;
+        const end = start + size;
+
+        setEvents(ALL_MOCK_EVENTS.slice(start, end));
+        setTotal(ALL_MOCK_EVENTS.length);
+      }
+    } catch {
+      setError('Failed to load activity feed');
       const data = await fetchActivityFeed(pageNum, size);
       setEvents(data.events);
       setTotal(data.total);

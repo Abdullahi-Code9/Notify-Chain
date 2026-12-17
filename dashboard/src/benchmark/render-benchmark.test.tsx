@@ -35,7 +35,9 @@ afterAll(() => {
   if (metricsLog.length > 0) {
     console.log('\n=== Performance Metrics Summary ===');
     metricsLog.forEach((metric) => {
-      console.log(`${metric.testName}: ${metric.duration.toFixed(2)}ms, ${metric.renderedNodes} nodes (${metric.timestamp})`);
+      console.log(
+        `${metric.testName}: ${metric.duration.toFixed(2)}ms, ${metric.renderedNodes} nodes (${metric.timestamp})`,
+      );
     });
     console.log('===================================\n');
   }

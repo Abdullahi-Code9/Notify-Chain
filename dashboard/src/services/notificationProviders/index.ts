@@ -14,7 +14,7 @@ export type {
   ProviderSuccessHandler,
 } from './types';
 
-export { ProviderStatus } from './types';
+export type { ProviderStatus } from './types';
 
 // Manager
 export { ProviderManager, createProviderManager } from './manager';
@@ -26,8 +26,4 @@ export {
   createWebhookProvider,
   type WebhookProviderConfig,
 } from './webhookProvider';
-export {
-  EmailProvider,
-  createEmailProvider,
-  type EmailProviderConfig,
-} from './emailProvider';
+export { EmailProvider, createEmailProvider, type EmailProviderConfig } from './emailProvider';

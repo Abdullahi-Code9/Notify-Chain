@@ -36,13 +36,10 @@ const sample: NotificationSearchResult[] = [
 
 describe('notificationExport', () => {
   it('builds JSON that includes filters and all rows', () => {
-    const json = buildNotificationExportJson(
-      sample,
-      {
-        status: 'COMPLETED',
-        q: 'hi',
-      },
-    );
+    const json = buildNotificationExportJson(sample, {
+      status: 'COMPLETED',
+      q: 'hi',
+    });
 
     const parsed = JSON.parse(json);
 
@@ -56,27 +53,18 @@ describe('notificationExport', () => {
     const csv = buildNotificationExportCsv(sample);
     const lines = csv.split('\n');
 
-    expect(lines[0]).toContain(
-      'id,source,eventId',
-    );
+    expect(lines[0]).toContain('id,source,eventId');
     expect(lines).toHaveLength(3);
     expect(lines[1]).toContain('COMPLETED');
   });
 
   it('creates downloadable blobs for json and csv', () => {
-    const jsonBlob = buildNotificationExportBlob(
-      sample,
-      'json',
-      { type: 'discord' },
-    );
+    const jsonBlob = buildNotificationExportBlob(sample, 'json', { type: 'discord' });
 
     expect(jsonBlob.filename).toMatch(/\.json$/);
     expect(jsonBlob.blob.type).toContain('json');
 
-    const csvBlob = buildNotificationExportBlob(
-      sample,
-      'csv',
-    );
+    const csvBlob = buildNotificationExportBlob(sample, 'csv');
 
     expect(csvBlob.filename).toMatch(/\.csv$/);
     expect(csvBlob.blob.type).toContain('csv');

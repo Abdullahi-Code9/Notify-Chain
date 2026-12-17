@@ -5,8 +5,7 @@ import type { BlockchainEvent } from '../types/event';
 
 expect.extend(toHaveNoViolations);
 
-const LONG_HASH =
-  'abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef';
+const LONG_HASH = 'abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef';
 
 const mockEvent: BlockchainEvent = {
   eventId: 'evt-1-very-long-identifier-that-should-not-overflow-the-layout',
@@ -15,7 +14,8 @@ const mockEvent: BlockchainEvent = {
   ledger: 12345,
   contractAddress: 'GABCDEF1234567890ABCDEF1234567890ABCDEF12',
   receivedAt: Date.now(),
-  value: '{"message":"long payload content that must wrap on narrow viewports without horizontal scroll"}',
+  value:
+    '{"message":"long payload content that must wrap on narrow viewports without horizontal scroll"}',
   txHash: LONG_HASH,
   topic: ['topic-with-a-very-long-name-that-needs-wrapping-on-mobile'],
 } as BlockchainEvent;
@@ -61,7 +61,7 @@ describe('transaction hash copy action', () => {
   it('keeps the full transaction hash accessible in the expanded card', () => {
     render(<EventCard event={mockEvent} variant="expanded" />);
 
-    expect(screen.getByText(mockEvent.txHash)).toBeInTheDocument();
+    expect(screen.getByTitle(mockEvent.txHash!)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /copy transaction hash/i })).toBeInTheDocument();
   });
 
@@ -74,6 +74,9 @@ describe('transaction hash copy action', () => {
     expect(
       await screen.findByRole('button', { name: /copy transaction hash/i }),
     ).toBeInTheDocument();
+  });
+});
+
 describe('EventCard mobile detail layout (#680)', () => {
   const breakpoints = [375, 390, 414, 600] as const;
 
@@ -81,17 +84,22 @@ describe('EventCard mobile detail layout (#680)', () => {
     document.documentElement.style.width = '';
   });
 
-  it.each(breakpoints)('keeps expanded details readable at %spx without full hash overflow', (width) => {
-    document.documentElement.style.width = `${width}px`;
+  it.each(breakpoints)(
+    'keeps expanded details readable at %spx without full hash overflow',
+    (width) => {
+      document.documentElement.style.width = `${width}px`;
 
-    const { container } = render(<EventCard event={mockEvent} variant="expanded" />);
+      const { container } = render(<EventCard event={mockEvent} variant="expanded" />);
 
-    expect(container.querySelector('.event-card--expanded')).toBeTruthy();
-    expect(screen.getByTitle(LONG_HASH)).toBeInTheDocument();
-    // Shortened display, not the raw 64+ char hash as the only text node
-    expect(screen.queryByText(LONG_HASH)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /copy tx hash/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /copy contract address/i })).toBeInTheDocument();
-    expect(container.querySelector('.event-card__payload')).toHaveTextContent(/long payload content/i);
-  });
+      expect(container.querySelector('.event-card--expanded')).toBeTruthy();
+      expect(screen.getByTitle(LONG_HASH)).toBeInTheDocument();
+      // Shortened display, not the raw 64+ char hash as the only text node
+      expect(screen.queryByText(LONG_HASH)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /copy tx hash/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /copy contract address/i })).toBeInTheDocument();
+      expect(container.querySelector('.event-card__payload')).toHaveTextContent(
+        /long payload content/i,
+      );
+    },
+  );
 });

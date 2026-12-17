@@ -5,11 +5,7 @@
  * Supports digest mode for batch notifications.
  */
 
-import type {
-  NotificationProvider,
-  ProviderConfig,
-  ProviderSendResult,
-} from './types';
+import type { NotificationProvider, ProviderConfig, ProviderSendResult } from './types';
 import type { BlockchainEvent } from '../../types/event';
 
 export interface EmailProviderConfig extends ProviderConfig {
@@ -20,6 +16,28 @@ export interface EmailProviderConfig extends ProviderConfig {
   toAddresses: string[];
   timeout?: number;
   maxRetries?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+/**
+ * Fetch wrapper with an AbortController-based timeout.
+ *
+ * `AbortSignal.timeout` is unavailable in some runtimes the dashboard targets
+ * (notably the jsdom test environment), so timeouts use an explicit
+ * controller and timer instead.
+ */
+function fetchWithTimeoutMs(
+  input: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+    clearTimeout(timer);
+  });
 }
 
 /**
@@ -41,7 +59,7 @@ export class EmailProvider implements NotificationProvider {
     }
 
     this.config = {
-      timeout: 30000,
+      timeout: DEFAULT_TIMEOUT_MS,
       maxRetries: 3,
       ...config,
     };
@@ -52,11 +70,7 @@ export class EmailProvider implements NotificationProvider {
   }
 
   isAvailable(): boolean {
-    return (
-      this.config.enabled &&
-      !!this.config.apiKey &&
-      this.config.toAddresses.length > 0
-    );
+    return this.config.enabled && !!this.config.apiKey && this.config.toAddresses.length > 0;
   }
 
   getConfig(): ProviderConfig {
@@ -64,7 +78,14 @@ export class EmailProvider implements NotificationProvider {
   }
 
   updateConfig(config: Partial<ProviderConfig>): void {
-    this.config = { ...this.config, ...config };
+    this.config = { ...this.config, ...config } as EmailProviderConfig;
+  }
+
+  private requestHeaders(): Record<string, string> {
+    return {
+      Authorization: `Bearer ${this.config.apiKey}`,
+      'Content-Type': 'application/json',
+    };
   }
 
   async send(event: BlockchainEvent): Promise<ProviderSendResult> {
@@ -75,26 +96,26 @@ export class EmailProvider implements NotificationProvider {
       };
     }
 
+    const startTime = Date.now();
+
     try {
-      const startTime = performance.now();
-
-      const response = await fetch(this.config.apiUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.config.apiKey}`,
-          'Content-Type': 'application/json',
+      const response = await fetchWithTimeoutMs(
+        this.config.apiUrl,
+        {
+          method: 'POST',
+          headers: this.requestHeaders(),
+          body: JSON.stringify({
+            from: this.config.fromAddress,
+            to: this.config.toAddresses,
+            subject: this.formatSubject(event),
+            text: this.formatPlainText(event),
+            html: this.formatHtml(event),
+          }),
         },
-        body: JSON.stringify({
-          from: this.config.fromAddress,
-          to: this.config.toAddresses,
-          subject: this.formatSubject(event),
-          text: this.formatPlainText(event),
-          html: this.formatHtml(event),
-        }),
-        signal: AbortSignal.timeout(this.config.timeout || 30000),
-      });
+        this.config.timeout ?? DEFAULT_TIMEOUT_MS,
+      );
 
-      const durationMs = performance.now() - startTime;
+      const durationMs = Date.now() - startTime;
 
       if (!response.ok) {
         if (response.status >= 400 && response.status < 500) {
@@ -120,14 +141,20 @@ export class EmailProvider implements NotificationProvider {
         };
       }
 
-      const data = (await response.json()) as Record<string, unknown>;
+      let deliveryId: string | undefined;
+      try {
+        const data = (await response.json()) as Record<string, unknown> | null;
+        deliveryId = String(data?.id ?? data?.messageId ?? event.eventId);
+      } catch {
+        deliveryId = event.eventId;
+      }
 
       return {
         status: 'success',
         message: 'Email sent successfully',
         metadata: {
           durationMs,
-          deliveryId: String(data.id || data.messageId || event.eventId),
+          deliveryId: deliveryId ?? event.eventId,
         },
       };
     } catch (error) {
@@ -156,7 +183,7 @@ export class EmailProvider implements NotificationProvider {
   async sendBatch(events: BlockchainEvent[]): Promise<ProviderSendResult[]> {
     if (!this.isAvailable()) {
       return events.map(() => ({
-        status: 'skipped',
+        status: 'skipped' as const,
         message: 'Email provider is not available',
       }));
     }
@@ -165,30 +192,30 @@ export class EmailProvider implements NotificationProvider {
       return [];
     }
 
+    const startTime = Date.now();
+
     try {
-      const startTime = performance.now();
-
-      const response = await fetch(this.config.apiUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.config.apiKey}`,
-          'Content-Type': 'application/json',
+      const response = await fetchWithTimeoutMs(
+        this.config.apiUrl,
+        {
+          method: 'POST',
+          headers: this.requestHeaders(),
+          body: JSON.stringify({
+            from: this.config.fromAddress,
+            to: this.config.toAddresses,
+            subject: `Blockchain Events Digest - ${events.length} notifications`,
+            text: this.formatBatchPlainText(events),
+            html: this.formatBatchHtml(events),
+          }),
         },
-        body: JSON.stringify({
-          from: this.config.fromAddress,
-          to: this.config.toAddresses,
-          subject: `Blockchain Events Digest - ${events.length} notifications`,
-          text: this.formatBatchPlainText(events),
-          html: this.formatBatchHtml(events),
-        }),
-        signal: AbortSignal.timeout(this.config.timeout || 30000),
-      });
+        this.config.timeout ?? DEFAULT_TIMEOUT_MS,
+      );
 
-      const durationMs = performance.now() - startTime;
+      const durationMs = Date.now() - startTime;
 
       if (!response.ok) {
         const errorResult: ProviderSendResult = {
-          status: 'failure',
+          status: response.status >= 500 ? 'retry' : 'failure',
           message: `Email batch rejected (${response.status})`,
           error: {
             code: `EMAIL_${response.status}`,
@@ -199,13 +226,20 @@ export class EmailProvider implements NotificationProvider {
         return events.map(() => errorResult);
       }
 
-      const data = (await response.json()) as Record<string, unknown>;
+      let deliveryId = 'batch';
+      try {
+        const data = (await response.json()) as Record<string, unknown> | null;
+        deliveryId = String(data?.id ?? data?.messageId ?? 'batch');
+      } catch {
+        deliveryId = 'batch';
+      }
+
       const successResult: ProviderSendResult = {
         status: 'success',
         message: `Digest email sent for ${events.length} events`,
         metadata: {
           durationMs,
-          deliveryId: String(data.id || data.messageId || 'batch'),
+          deliveryId,
         },
       };
 
@@ -233,12 +267,15 @@ export class EmailProvider implements NotificationProvider {
     }
 
     try {
-      const response = await fetch(`${this.config.apiUrl}/health`, {
-        headers: {
-          'Authorization': `Bearer ${this.config.apiKey}`,
+      const response = await fetchWithTimeoutMs(
+        `${this.config.apiUrl.replace(/\/$/, '')}/health`,
+        {
+          headers: {
+            Authorization: `Bearer ${this.config.apiKey}`,
+          },
         },
-        signal: AbortSignal.timeout(5000),
-      });
+        5_000,
+      );
 
       if (!response.ok) {
         return {
@@ -330,19 +367,27 @@ Event ID: ${event.eventId}
       <span class="value">${timestamp}</span>
     </div>
 
-    ${event.notificationStatus ? `
+    ${
+      event.notificationStatus
+        ? `
     <div class="field">
       <span class="label">Status:</span>
       <span class="value">${event.notificationStatus}</span>
     </div>
-    ` : ''}
+    `
+        : ''
+    }
 
-    ${event.txHash ? `
+    ${
+      event.txHash
+        ? `
     <div class="field">
       <span class="label">Transaction:</span>
       <span class="value">${event.txHash}</span>
     </div>
-    ` : ''}
+    `
+        : ''
+    }
 
     <div class="footer">
       <p>Event ID: ${event.eventId}</p>
@@ -375,7 +420,7 @@ Generated: ${new Date().toISOString()}
     const eventRows = events
       .map(
         (e) =>
-          `<tr><td>${e.eventName || e.type}</td><td>${e.ledger}</td><td>${new Date(e.receivedAt).toLocaleString()}</td></tr>`
+          `<tr><td>${e.eventName || e.type}</td><td>${e.ledger}</td><td>${new Date(e.receivedAt).toLocaleString()}</td></tr>`,
       )
       .join('\n');
 

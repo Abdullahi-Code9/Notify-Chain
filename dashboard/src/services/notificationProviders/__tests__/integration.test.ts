@@ -47,7 +47,7 @@ describe('Notification Provider Integration', () => {
           ok: true,
           status: 200,
           json: () => Promise.resolve({ id: 'msg_123' }),
-        } as Response)
+        } as Response),
       );
 
       const results = await manager.sendAll(mockEvent);
@@ -58,16 +58,20 @@ describe('Notification Provider Integration', () => {
     });
 
     it('should handle partial failures across multiple providers', async () => {
-      const console1 = new ConsoleProvider({ enabled: true });
-      const console2 = new ConsoleProvider({ enabled: false }); // disabled
+      const consoleProvider = new ConsoleProvider({ enabled: true });
+      const webhookProvider = new WebhookProvider({
+        enabled: false,
+        webhookUrl: 'https://api.example.com/webhook',
+      });
 
-      manager.register(console1);
-      manager.register(console2);
+      manager.register(consoleProvider);
+      manager.register(webhookProvider);
 
       const results = await manager.sendAll(mockEvent);
 
-      expect(results.size).toBe(1);
-      expect(results.get('ConsoleProvider')).toBeDefined();
+      expect(results.size).toBe(2);
+      expect(results.get('ConsoleProvider')?.status).toBe('success');
+      expect(results.get('WebhookProvider')?.status).toBe('skipped');
     });
 
     it('should apply callbacks for success and failure', async () => {
@@ -110,7 +114,7 @@ describe('Notification Provider Integration', () => {
           apiUrl: 'http://test',
           fromAddress: 'test@example.com',
           toAddresses: ['user@example.com'],
-        })
+        }),
       );
 
       expect(manager.getProvider('ConsoleProvider')).toBeDefined();
@@ -120,7 +124,9 @@ describe('Notification Provider Integration', () => {
 
     it('should filter available providers', async () => {
       manager.register(new ConsoleProvider({ enabled: true }));
-      manager.register(new ConsoleProvider({ enabled: false }));
+      manager.register(
+        new WebhookProvider({ enabled: false, webhookUrl: 'https://api.example.com/webhook' }),
+      );
 
       const available = manager.getAvailableProviders();
       expect(available).toHaveLength(1);
@@ -151,10 +157,11 @@ describe('Notification Provider Integration', () => {
       manager.register(failProvider);
 
       // Mock fetch to simulate timeout
-      global.fetch = jest.fn(() =>
-        new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('Network error')), 100);
-        })
+      global.fetch = jest.fn(
+        () =>
+          new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Network error')), 100);
+          }),
       );
 
       const results = await manager.sendAll(mockEvent);
@@ -181,7 +188,7 @@ describe('Notification Provider Integration', () => {
           ok: false,
           status: 500,
           json: () => Promise.resolve({ error: 'Server error' }),
-        } as Response)
+        } as Response),
       );
 
       await manager.sendAll(mockEvent);
@@ -191,7 +198,7 @@ describe('Notification Provider Integration', () => {
         mockEvent,
         expect.objectContaining({
           status: 'failure',
-        })
+        }),
       );
     });
 
@@ -214,7 +221,15 @@ describe('Notification Provider Integration', () => {
   describe('Health Monitoring', () => {
     it('should report health status of all providers', async () => {
       manager.register(new ConsoleProvider({ enabled: true }));
-      manager.register(new ConsoleProvider({ enabled: false }));
+      manager.register(
+        new EmailProvider({
+          enabled: false,
+          apiKey: 'test',
+          apiUrl: 'https://api.emailservice.com/send',
+          fromAddress: 'notifications@example.com',
+          toAddresses: ['user@example.com'],
+        }),
+      );
 
       const health = await manager.getHealthStatus();
 
@@ -244,8 +259,6 @@ describe('Notification Provider Integration', () => {
       const consoleProvider = new ConsoleProvider({ enabled: true });
       manager.register(consoleProvider);
 
-      const batchSpy = jest.spyOn(consoleProvider, 'sendBatch');
-
       // Send through specific provider
       const results = await manager.send(events[0], ['ConsoleProvider']);
       expect(results.get('ConsoleProvider')?.status).toBe('success');
@@ -258,9 +271,11 @@ describe('Notification Provider Integration', () => {
       const provider2 = new ConsoleProvider();
 
       manager.register(provider1);
+      // Re-registering the same provider name replaces the earlier instance,
+      // so the registry holds exactly one ConsoleProvider entry.
       manager.register(provider2);
 
-      expect(manager.getAllProviders()).toHaveLength(2);
+      expect(manager.getAllProviders()).toHaveLength(1);
 
       await manager.disposeAll();
 
@@ -286,7 +301,7 @@ describe('Notification Provider Integration', () => {
           ok: true,
           status: 200,
           json: () => Promise.resolve({ id: 'msg' }),
-        } as Response)
+        } as Response),
       );
 
       // Simulate burst of events
@@ -341,9 +356,7 @@ describe('Notification Provider Integration', () => {
       manager.register(webhookProvider);
 
       // Mock webhook to always fail
-      global.fetch = jest.fn(() =>
-        Promise.reject(new Error('Network unavailable'))
-      );
+      global.fetch = jest.fn(() => Promise.reject(new Error('Network unavailable')));
 
       const results = await manager.sendAll(mockEvent);
 

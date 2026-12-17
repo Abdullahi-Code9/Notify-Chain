@@ -1,6 +1,12 @@
 import { memo, useCallback, type KeyboardEvent } from 'react';
 import type { BlockchainEvent } from '../types/event';
 import type { ContractStatus } from '../services/eventsApi';
+import { formatTimestamp } from '../utils/formatTime';
+import { parseToDate } from '../utils/formatTime';
+
+function isValidTimestamp(value: number): boolean {
+  return parseToDate(value) !== null;
+}
 import { formatTimestamp, toUtcIsoString } from '../utils/formatTime';
 import { useActiveTimeZone } from '../store/timezoneStore';
 import { getEventKindClass, getEventKindLabel, isKnownEventType } from '../utils/eventTypeMapping';
@@ -22,6 +28,8 @@ export interface EventExplorerCardProps {
   onSelect?: (event: BlockchainEvent) => void;
   contractStatuses?: ContractStatus[];
   onContractClick?: (contractAddress: string) => void;
+  /** Opens the dedicated detail route for this event (#1279). */
+  onOpenDetail?: (event: BlockchainEvent) => void;
   /** Columns to render, in table order (#1160). Defaults to every column. */
   visibleColumns?: readonly EventColumnId[];
 }
@@ -45,6 +53,7 @@ export const EventExplorerCard = memo(function EventExplorerCard({
   onSelect,
   contractStatuses = [],
   onContractClick,
+  onOpenDetail,
   visibleColumns,
 }: EventExplorerCardProps) {
   const show = visibleColumns ? new Set(visibleColumns) : ALL_COLUMNS;
@@ -131,6 +140,22 @@ export const EventExplorerCard = memo(function EventExplorerCard({
         </div>
       )}
 
+      <div className="event-explorer__cell" data-label="Event" role="cell">
+        <p className="event-explorer__event-name">{label}</p>
+        {onOpenDetail && (
+          <button
+            type="button"
+            className="event-explorer__detail-button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenDetail(event);
+            }}
+            aria-label={`Open detail page for ${label}`}
+          >
+            Details
+          </button>
+        )}
+      </div>
       {show.has('event') && (
         <div className="event-explorer__cell" data-label="Event" role="cell" data-column="event">
       {isVisible('event') && (
@@ -174,6 +199,13 @@ export const EventExplorerCard = memo(function EventExplorerCard({
       {show.has('ledger') && (
         <div className="event-explorer__cell" data-label="Ledger" role="cell" data-column="ledger">
       <div className="event-explorer__cell" data-label="Received" role="cell">
+        {isValidTimestamp(event.receivedAt) ? (
+          <time dateTime={new Date(event.receivedAt).toISOString()}>
+            {formatTimestamp(event.receivedAt)}
+          </time>
+        ) : (
+          <span>{formatTimestamp(event.receivedAt)}</span>
+        )}
         <time dateTime={receivedAtUtc} title={receivedAtUtc ? `UTC: ${receivedAtUtc}` : undefined}>
           {formatTimestamp(event.receivedAt, timeZone)}
         </time>

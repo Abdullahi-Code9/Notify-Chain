@@ -94,7 +94,10 @@ export function formatRawPayload(value: string | unknown): FormattedPayloadResul
 
   if (typeof value === 'string') {
     const trimmed = value.trim();
-    if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+    if (
+      (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+      (trimmed.startsWith('[') && trimmed.endsWith(']'))
+    ) {
       try {
         parsed = JSON.parse(trimmed);
         isValidJson = true;

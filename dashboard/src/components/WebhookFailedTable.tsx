@@ -184,9 +184,7 @@ export const WebhookFailedTable = memo(function WebhookFailedTable({
                               type="button"
                               className="webhook-failed-table__expand-btn"
                               aria-expanded={isExpanded}
-                              onClick={() =>
-                                setExpandedId(isExpanded ? null : delivery.id)
-                              }
+                              onClick={() => setExpandedId(isExpanded ? null : delivery.id)}
                             >
                               {isExpanded ? 'Hide details' : 'View details'}
                             </button>
@@ -200,7 +198,10 @@ export const WebhookFailedTable = memo(function WebhookFailedTable({
                           key={`${delivery.id}-details`}
                           className="webhook-failed-table__detail-row"
                         >
-                          <td colSpan={SORT_COLUMNS.length + 1} className="webhook-failed-table__detail-cell">
+                          <td
+                            colSpan={SORT_COLUMNS.length + 1}
+                            className="webhook-failed-table__detail-cell"
+                          >
                             <pre className="webhook-failed-table__error-payload">
                               {delivery.errorPayload}
                             </pre>

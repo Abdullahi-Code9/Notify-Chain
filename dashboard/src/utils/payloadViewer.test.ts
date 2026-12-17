@@ -87,16 +87,7 @@ describe('formatPayloadPreview (issue #612)', () => {
   });
 
   it('never throws and always returns a string for arbitrary values', () => {
-    const values: unknown[] = [
-      undefined,
-      null,
-      0,
-      '',
-      [],
-      {},
-      ['a', { b: 1 }],
-      'plain text',
-    ];
+    const values: unknown[] = [undefined, null, 0, '', [], {}, ['a', { b: 1 }], 'plain text'];
 
     for (const value of values) {
       let result: ReturnType<typeof formatPayloadPreview> | undefined;

@@ -5,12 +5,7 @@
  * Outputs formatted notifications to browser console for development/debugging.
  */
 
-import type {
-  NotificationProvider,
-  ProviderConfig,
-  ProviderSendResult,
-  ProviderStatus,
-} from './types';
+import type { NotificationProvider, ProviderConfig, ProviderSendResult } from './types';
 import type { BlockchainEvent } from '../../types/event';
 
 interface ConsoleProviderConfig extends ProviderConfig {
@@ -93,11 +88,7 @@ export class ConsoleProvider implements NotificationProvider {
 
       // Output formatted message
       if (this.config.styleEnabled) {
-        console[logLevel](
-          `%c${formattedMessage}`,
-          this.getConsoleStyle(logLevel),
-          event
-        );
+        console[logLevel](`%c${formattedMessage}`, this.getConsoleStyle(logLevel), event);
       } else {
         console[logLevel](formattedMessage);
       }
@@ -139,9 +130,7 @@ export class ConsoleProvider implements NotificationProvider {
   async healthCheck(): Promise<{ healthy: boolean; reason?: string }> {
     return {
       healthy: this.isAvailable(),
-      reason: this.isAvailable()
-        ? 'Console provider is available'
-        : 'Console provider is disabled',
+      reason: this.isAvailable() ? 'Console provider is available' : 'Console provider is disabled',
     };
   }
 

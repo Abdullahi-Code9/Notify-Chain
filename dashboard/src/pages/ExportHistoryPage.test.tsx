@@ -15,12 +15,16 @@ test('ExportHistoryPage has no accessibility violations', async () => {
       jest.advanceTimersByTime(900);
     });
 
+    // jest-axe awaits real macrotasks, so run the audit only after the
+    // skeleton-to-content transition has committed under fake timers.
+    jest.useRealTimers();
+
     const results = await axe(container);
     expect(results).toHaveNoViolations();
   } finally {
     jest.useRealTimers();
   }
-});
+}, 20000);
 
 describe('ExportHistoryPage interactions', () => {
   beforeEach(() => {
@@ -42,16 +46,11 @@ describe('ExportHistoryPage interactions', () => {
   }
 
   test('renders correctly and lists mock exports', () => {
-    const { getByText, getByRole, getAllByRole } =
-      renderLoadedPage();
+    const { getByText, getByRole, getAllByRole } = renderLoadedPage();
 
-    expect(
-      getByText('Notification Export History'),
-    ).toBeInTheDocument();
+    expect(getByText('Notification Export History')).toBeInTheDocument();
 
-    expect(
-      getByText(/Manage, filter, and download/),
-    ).toBeInTheDocument();
+    expect(getByText(/Manage, filter, and download/)).toBeInTheDocument();
 
     expect(getByRole('table')).toBeInTheDocument();
 
@@ -60,66 +59,38 @@ describe('ExportHistoryPage interactions', () => {
   });
 
   test('search and filtering works', () => {
-    const {
-      getByLabelText,
-      queryByText,
-      getByText,
-    } = renderLoadedPage();
+    const { getByLabelText, queryByText, getByText } = renderLoadedPage();
 
-    const searchInput =
-      getByLabelText('Search Exports');
+    const searchInput = getByLabelText('Search Exports');
 
     fireEvent.change(searchInput, {
       target: { value: 'System Alert' },
     });
 
-    expect(
-      getByText('System Alert Notification logs'),
-    ).toBeInTheDocument();
+    expect(getByText('System Alert Notification logs')).toBeInTheDocument();
 
-    expect(
-      queryByText('Monthly billing export'),
-    ).not.toBeInTheDocument();
+    expect(queryByText('Monthly billing export')).not.toBeInTheDocument();
   });
 
   test('pagination limit and page switching works', () => {
-    const {
-      getByLabelText,
-      getByText,
-      queryByText,
-    } = renderLoadedPage();
+    const { getByLabelText, getByText, queryByText } = renderLoadedPage();
 
-    expect(
-      getByText('Page 1 of 3'),
-    ).toBeInTheDocument();
+    expect(getByText('Page 1 of 3')).toBeInTheDocument();
 
-    expect(
-      getByText('15 total export records'),
-    ).toBeInTheDocument();
+    expect(getByText('15 total export records')).toBeInTheDocument();
 
-    expect(
-      getByText('System Alert Notification logs'),
-    ).toBeInTheDocument();
+    expect(getByText('System Alert Notification logs')).toBeInTheDocument();
 
     fireEvent.click(getByText('Next'));
 
-    expect(
-      getByText('Page 2 of 3'),
-    ).toBeInTheDocument();
+    expect(getByText('Page 2 of 3')).toBeInTheDocument();
 
-    expect(
-      queryByText('System Alert Notification logs'),
-    ).not.toBeInTheDocument();
+    expect(queryByText('System Alert Notification logs')).not.toBeInTheDocument();
 
-    fireEvent.change(
-      getByLabelText('Items per page'),
-      {
-        target: { value: '10' },
-      },
-    );
+    fireEvent.change(getByLabelText('Items per page'), {
+      target: { value: '10' },
+    });
 
-    expect(
-      getByText('Page 1 of 2'),
-    ).toBeInTheDocument();
+    expect(getByText('Page 1 of 2')).toBeInTheDocument();
   });
 });

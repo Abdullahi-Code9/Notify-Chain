@@ -26,10 +26,7 @@ const mockEvent: BlockchainEvent = {
 } as BlockchainEvent;
 
 function readCssContent(): string {
-  return fs.readFileSync(
-    path.resolve(__dirname, '../index.css'),
-    'utf-8',
-  );
+  return fs.readFileSync(path.resolve(__dirname, '../index.css'), 'utf-8');
 }
 
 // ─── Token definition tests ─────────────────────────────────────────────────
@@ -89,18 +86,32 @@ describe('Badge design tokens defined (#504)', () => {
   it('notif result badges use token references', () => {
     const cssContent = readCssContent();
 
-    expect(cssContent).toMatch(/\.notif-result-card__status--completed[^{]*\{[^}]*var\(--badge-green-bg\)/);
-    expect(cssContent).toMatch(/\.notif-result-card__status--pending[^{]*\{[^}]*var\(--badge-yellow-bg\)/);
-    expect(cssContent).toMatch(/\.notif-result-card__status--failed[^{]*\{[^}]*var\(--badge-red-bg\)/);
-    expect(cssContent).toMatch(/\.notif-result-card__status--cancelled[^{]*\{[^}]*var\(--badge-neutral-bg\)/);
+    expect(cssContent).toMatch(
+      /\.notif-result-card__status--completed[^{]*\{[^}]*var\(--badge-green-bg\)/,
+    );
+    expect(cssContent).toMatch(
+      /\.notif-result-card__status--pending[^{]*\{[^}]*var\(--badge-yellow-bg\)/,
+    );
+    expect(cssContent).toMatch(
+      /\.notif-result-card__status--failed[^{]*\{[^}]*var\(--badge-red-bg\)/,
+    );
+    expect(cssContent).toMatch(
+      /\.notif-result-card__status--cancelled[^{]*\{[^}]*var\(--badge-neutral-bg\)/,
+    );
   });
 
   it('webhook badge classes use token references', () => {
     const cssContent = readCssContent();
 
-    expect(cssContent).toMatch(/\.webhook-failed-table__code--4xx[^{]*\{[^}]*var\(--badge-orange-bg\)/);
-    expect(cssContent).toMatch(/\.webhook-failed-table__code--5xx[^{]*\{[^}]*var\(--badge-red-bg\)/);
-    expect(cssContent).toMatch(/\.webhook-failed-table__category--4xx[^{]*\{[^}]*var\(--badge-orange-bg\)/);
+    expect(cssContent).toMatch(
+      /\.webhook-failed-table__code--4xx[^{]*\{[^}]*var\(--badge-orange-bg\)/,
+    );
+    expect(cssContent).toMatch(
+      /\.webhook-failed-table__code--5xx[^{]*\{[^}]*var\(--badge-red-bg\)/,
+    );
+    expect(cssContent).toMatch(
+      /\.webhook-failed-table__category--4xx[^{]*\{[^}]*var\(--badge-orange-bg\)/,
+    );
   });
 });
 
@@ -138,9 +149,7 @@ describe('EventCard badge classes (#504)', () => {
   });
 
   it('null eventName uses default badge', () => {
-    const { container } = render(
-      <EventCard event={{ ...mockEvent, eventName: null }} />,
-    );
+    const { container } = render(<EventCard event={{ ...mockEvent, eventName: null }} />);
     const badge = container.querySelector('.event-card__badge');
     expect(badge).toHaveClass('event-card__badge--default');
   });
@@ -166,9 +175,7 @@ describe('Badge accessibility contrast (#504)', () => {
     const cssContent = readCssContent();
 
     // Light theme should override badge colors
-    const lightSection = cssContent.substring(
-      cssContent.indexOf('[data-theme="light"]'),
-    );
+    const lightSection = cssContent.substring(cssContent.indexOf('[data-theme="light"]'));
     expect(lightSection).toContain('--badge-green-bg:');
     expect(lightSection).toContain('--badge-green-fg:');
     expect(lightSection).toContain('--badge-blue-bg:');

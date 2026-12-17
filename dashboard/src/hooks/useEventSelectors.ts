@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { selectEventCount, selectFilters, useEventStore } from '../store/eventStore';
+import { filterEvents, getEventCategory } from '../utils/eventData';
 import {
   selectEventCount,
   selectFilters,
@@ -25,6 +27,7 @@ export function useFilteredEvents() {
         filters.dateTo,
         filters.txHash,
         filters.sortBy ?? 'newest',
+        filters.category,
         filters.topics ?? [],
       ),
     [events, filters],
@@ -63,8 +66,11 @@ export function useFilterOptions() {
         events.map((event) => event.eventName).filter((name): name is string => Boolean(name)),
       ),
     );
+    const categoryOptions = Array.from(
+      new Set(events.map((event) => getEventCategory(event))),
+    ).sort((a, b) => a.localeCompare(b));
 
-    return { contractOptions, eventTypeOptions };
+    return { contractOptions, eventTypeOptions, categoryOptions };
   }, [events]);
 }
 

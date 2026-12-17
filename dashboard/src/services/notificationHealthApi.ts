@@ -4,7 +4,11 @@ import type {
   NotificationAnalyticsSnapshot,
 } from '../types/notificationHealth';
 
-export type NotificationHealthDependency = 'rpc' | 'database' | 'scheduler' | 'notificationProvider';
+export type NotificationHealthDependency =
+  | 'rpc'
+  | 'database'
+  | 'scheduler'
+  | 'notificationProvider';
 
 export interface NotificationHealthFailureConfig {
   dependency: NotificationHealthDependency;
@@ -51,19 +55,6 @@ function normalizeFailures(
   }));
 }
 
-function dependencyForPath(path: string): NotificationHealthDependency {
-  if (path.includes('/schedule/')) {
-    return 'scheduler';
-  }
-  if (path.includes('/analytics')) {
-    return 'database';
-  }
-  if (path.includes('/health')) {
-    return 'rpc';
-  }
-  return 'notificationProvider';
-}
-
 function defaultFailureMessage(dependency: NotificationHealthDependency): string {
   switch (dependency) {
     case 'rpc':
@@ -83,7 +74,9 @@ export function createNotificationHealthClient(
   const fetchImpl = options.fetchImpl ?? defaultFetch;
   const failures = normalizeFailures(options.failures ?? []);
 
-  const consumeFailure = (dependency: NotificationHealthDependency): NotificationHealthError | null => {
+  const consumeFailure = (
+    dependency: NotificationHealthDependency,
+  ): NotificationHealthError | null => {
     const entry = failures.find((candidate) => candidate.dependency === dependency);
     if (!entry || entry.failures <= 0) {
       return null;

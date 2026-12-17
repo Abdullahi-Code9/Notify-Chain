@@ -1,4 +1,3 @@
-
 import { useState, useRef, useCallback, useEffect, type KeyboardEvent } from 'react';
 
 import { EventExplorerPage } from './pages/EventExplorerPage';
@@ -20,6 +19,13 @@ import { AdminRouteGuard } from './components/AdminRouteGuard';
 import { TransactionTracePage } from './pages/TransactionTracePage';
 
 import { ThemeToggle } from './components/ThemeToggle';
+import {
+  MobileNavDrawer,
+  NAV_ITEMS,
+  PANEL_TABS,
+  resolveTabFromHash,
+  type Tab,
+} from './components/MobileNavDrawer';
 import { CommandPalette } from './components/CommandPalette';
 import { TimezoneSelector } from './components/TimezoneSelector';
 import { MobileNavDrawer, NAV_ITEMS, type Tab } from './components/MobileNavDrawer';
@@ -28,27 +34,16 @@ import { useTheme } from './hooks/useTheme';
 import { useIsMobileNav } from './hooks/useMediaQuery';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { KeyboardShortcutsHelp } from './components/KeyboardShortcutsHelp';
-import { DeliveryHeatmap } from './components/DeliveryHeatmap';
-import { useEventStore } from './store/eventStore';
 import { SyncStatus } from './components/SyncStatus';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { EmptyState } from './components/EmptyState';
+import { EventDetailPage } from './pages/EventDetailPage';
 
 export function App() {
   const [tab, setTab] = useState<Tab>(() => {
-    const hash = window.location.hash.slice(1);
-
-    // Handle contract-detail route with address parameter
-    if (hash.startsWith('contract-detail?')) {
-      return 'contract-detail';
-    }
-
-    if (NAV_ITEMS.some((item) => item.id === hash)) {
-      return hash as Tab;
-    }
-
-    return 'explorer';
+    const resolved = resolveTabFromHash(window.location.hash.slice(1));
+    return resolved ?? 'explorer';
   });
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -57,7 +52,6 @@ export function App() {
 
   const isMobileNav = useIsMobileNav();
   const { theme, toggleTheme } = useTheme();
-  const events = useEventStore((state) => state.events);
 
   const tabListRef = useRef<HTMLDivElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
@@ -90,52 +84,43 @@ export function App() {
   });
 
   // Keyboard navigation inside the tab list
-  const handleTabKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>) => {
-      const tabs = Array.from(
-        tabListRef.current?.querySelectorAll<HTMLButtonElement>(
-          '[role="tab"]',
-        ) ?? [],
-      );
+  const handleTabKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+    const tabs = Array.from(
+      tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [],
+    );
 
-      if (tabs.length === 0) return;
+    if (tabs.length === 0) return;
 
-      const current = tabs.findIndex(
-        (element) => element === document.activeElement,
-      );
+    const current = tabs.findIndex((element) => element === document.activeElement);
 
-      if (current === -1) return;
+    if (current === -1) return;
 
-      let next = current;
+    let next = current;
 
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        next = (current + 1) % tabs.length;
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        next = (current - 1 + tabs.length) % tabs.length;
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        next = 0;
-      } else if (e.key === 'End') {
-        e.preventDefault();
-        next = tabs.length - 1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      next = (current + 1) % tabs.length;
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      next = (current - 1 + tabs.length) % tabs.length;
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      next = 0;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      next = tabs.length - 1;
+    }
+
+    if (next !== current) {
+      tabs[next]?.focus();
+
+      const navItem = NAV_ITEMS.find((item) => item.id === tabs[next]?.id.replace('tab-', ''));
+
+      if (navItem) {
+        setTab(navItem.id);
       }
-
-      if (next !== current) {
-        tabs[next]?.focus();
-
-        const navItem = NAV_ITEMS.find(
-          (item) => item.id === tabs[next]?.id.replace('tab-', ''),
-        );
-
-        if (navItem) {
-          setTab(navItem.id);
-        }
-      }
-    },
-    [],
-  );
+    }
+  }, []);
 
   const handleDrawerOpen = useCallback(() => {
     setDrawerOpen(true);
@@ -155,10 +140,9 @@ export function App() {
   // Update the active tab when the URL hash changes
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash.slice(1);
-
-      if (NAV_ITEMS.some((item) => item.id === hash)) {
-        setTab(hash as Tab);
+      const resolved = resolveTabFromHash(window.location.hash.slice(1));
+      if (resolved) {
+        setTab(resolved);
       }
     };
 
@@ -182,6 +166,7 @@ export function App() {
         Skip to main content
       </a>
 
+      <KeyboardShortcutsHelp isOpen={helpOpen} onClose={handleCloseHelp} />
       <KeyboardShortcutsHelp
         isOpen={helpOpen}
         onClose={handleCloseHelp}
@@ -206,6 +191,7 @@ export function App() {
         themeBar={
           <>
             <SyncStatus />
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
             <TimezoneSelector />
             <ThemeToggle
               theme={theme}
@@ -215,7 +201,7 @@ export function App() {
         }
       >
         <main id="main-content" tabIndex={-1}>
-          {NAV_ITEMS.map((item) => (
+          {PANEL_TABS.map((item) => (
             <div
               key={item.id}
               role="tabpanel"
@@ -224,7 +210,7 @@ export function App() {
               hidden={tab !== item.id}
               className="app__panel"
             >
-              {tab === item.id && renderPanel(item.id, events)}
+              {tab === item.id && renderPanel(item.id)}
             </div>
           ))}
         </main>
@@ -243,16 +229,12 @@ export function App() {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function renderPanel(tab: Tab, events: any[]) {
+function renderPanel(tab: Tab) {
   switch (tab) {
     case 'explorer':
       return (
         <ErrorBoundary section="Event Explorer">
-          <>
-            <EventExplorerPage />
-            <DeliveryHeatmap events={events} />
-          </>
+          <EventExplorerPage />
         </ErrorBoundary>
       );
 
@@ -351,7 +333,7 @@ function renderPanel(tab: Tab, events: any[]) {
       const hash = window.location.hash.slice(1);
       const params = new URLSearchParams(hash.split('?')[1] || '');
       const contractAddress = params.get('address');
-      
+
       if (!contractAddress) {
         return (
           <ErrorBoundary section="Contract Details">
@@ -373,6 +355,36 @@ function renderPanel(tab: Tab, events: any[]) {
       return (
         <ErrorBoundary section="Contract Details">
           <ContractDetailPage contractAddress={contractAddress} />
+        </ErrorBoundary>
+      );
+    }
+
+    case 'event-detail': {
+      const hash = window.location.hash.slice(1);
+      const params = new URLSearchParams(hash.split('?')[1] || '');
+      const eventId = params.get('eventId');
+
+      if (!eventId) {
+        return (
+          <ErrorBoundary section="Event Details">
+            <EmptyState
+              icon="🔎"
+              title="Event identifier required"
+              message="Please provide an event identifier to view its details."
+              action={{
+                label: 'Go to Event Explorer',
+                onClick: () => {
+                  window.location.hash = 'explorer';
+                },
+              }}
+            />
+          </ErrorBoundary>
+        );
+      }
+
+      return (
+        <ErrorBoundary section="Event Details">
+          <EventDetailPage eventId={eventId} />
         </ErrorBoundary>
       );
     }
