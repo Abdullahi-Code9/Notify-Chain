@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { EventFiltersBar } from '../components/EventFiltersBar';
 import { NotificationSearchBar } from '../components/NotificationSearchBar';
 import { WalletConnectButton } from '../components/WalletConnectButton';
@@ -10,7 +10,15 @@ import { IndexingHealthPanel } from '../components/IndexingHealthPanel';
 import { NotificationHealthPanel } from '../components/NotificationHealthPanel';
 import { NotificationSummaryPanel } from '../components/NotificationSummaryPanel';
 import { EventActivityChart } from '../components/EventActivityChart';
+import { DeliveryHeatmap } from '../components/DeliveryHeatmap';
 import { EmptyState } from '../components/EmptyState';
+import { WidgetLayoutPanel } from '../components/WidgetLayoutPanel';
+import {
+  loadDashboardWidgetLayout,
+  visibleDashboardWidgets,
+  type DashboardWidgetId,
+  type DashboardWidgetLayout,
+} from '../utils/dashboardWidgetLayout';
 import {
   useEventFilters,
   useEventLoadingState,
@@ -83,6 +91,9 @@ export function EventExplorerPage() {
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  // Operator-customizable widget order/visibility (#1280).
+  const [widgetLayout, setWidgetLayout] =
+    useState<DashboardWidgetLayout>(loadDashboardWidgetLayout);
 
   const events = useEventStore((state) => state.events);
   const setEvents = useEventStore((state) => state.setEvents);
@@ -346,47 +357,35 @@ export function EventExplorerPage() {
     replaceSelectedEventInUrl(null);
   }, []);
 
-  return (
-    <main className="event-explorer-page">
-      <header className="event-explorer__header">
-        <div>
-          <p className="event-explorer__eyebrow">Event Explorer</p>
-          <h1>Smart Contract Event Log</h1>
-          <p className="event-explorer__lead">
-            Browse Soroban contract events across registered contracts with filters, pagination, and
-            copy-to-clipboard contract metadata.
-          </p>
-        </div>
-        <WalletConnectButton />
-      </header>
+  const renderContractStatusWidget = useCallback(() => {
+    if (contractStatuses.length === 0) {
+      return null;
+    }
 
-      {contractStatuses.length > 0 && (
-        <section className="contract-statuses">
-          <h2 className="contract-statuses__title">Contract Status</h2>
-          <div className="contract-statuses__list">
-            {contractStatuses.map((contract) => (
-              <div key={contract.address} className="contract-status-card">
-                <div className="contract-status-card__address">{contract.address}</div>
-                <div
-                  className={`contract-status-card__badge ${contract.paused ? 'contract-status-card__badge--paused' : 'contract-status-card__badge--active'}`}
-                >
-                  {contract.paused ? 'PAUSED' : 'ACTIVE'}
-                </div>
-                {contract.error && (
-                  <div className="contract-status-card__error">Error: {contract.error}</div>
-                )}
+    return (
+      <section className="contract-statuses">
+        <h2 className="contract-statuses__title">Contract Status</h2>
+        <div className="contract-statuses__list">
+          {contractStatuses.map((contract) => (
+            <div key={contract.address} className="contract-status-card">
+              <div className="contract-status-card__address">{contract.address}</div>
+              <div
+                className={`contract-status-card__badge ${contract.paused ? 'contract-status-card__badge--paused' : 'contract-status-card__badge--active'}`}
+              >
+                {contract.paused ? 'PAUSED' : 'ACTIVE'}
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-      <IndexingHealthPanel healthUrl={INDEXING_HEALTH_URL} />
-      <NotificationHealthPanel healthUrl={NOTIFICATION_HEALTH_URL} />
-      <NotificationSummaryPanel apiUrl={NOTIFICATION_HEALTH_URL} />
+              {contract.error && (
+                <div className="contract-status-card__error">Error: {contract.error}</div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }, [contractStatuses]);
 
-      <EventFiltersBar />
-      <NotificationSearchBar />
-
+  const renderEventActivityWidget = useCallback(
+    () => (
       <section className="event-activity" aria-labelledby="event-activity-heading">
         <div className="event-activity__header">
           <h2 id="event-activity-heading">Event Activity</h2>
@@ -413,6 +412,52 @@ export function EventExplorerPage() {
           rangeLabel={ACTIVITY_RANGE_LABELS[activityRange]}
         />
       </section>
+    ),
+    [activityRange, eventActivity.buckets, isLoading],
+  );
+
+  // Widget rendering follows the operator's saved order/visibility (#1280).
+  const widgetRenderers: Record<DashboardWidgetId, () => ReactNode> = useMemo(
+    () => ({
+      'contract-status': renderContractStatusWidget,
+      'indexing-health': () => <IndexingHealthPanel healthUrl={INDEXING_HEALTH_URL} />,
+      'notification-health': () => <NotificationHealthPanel healthUrl={NOTIFICATION_HEALTH_URL} />,
+      'notification-summary': () => <NotificationSummaryPanel apiUrl={NOTIFICATION_HEALTH_URL} />,
+      'event-activity': renderEventActivityWidget,
+      'delivery-heatmap': () => <DeliveryHeatmap events={events} />,
+    }),
+    [events, renderContractStatusWidget, renderEventActivityWidget],
+  );
+
+  const visibleWidgets = visibleDashboardWidgets(widgetLayout);
+
+  return (
+    <main className="event-explorer-page">
+      <header className="event-explorer__header">
+        <div>
+          <p className="event-explorer__eyebrow">Event Explorer</p>
+          <h1>Smart Contract Event Log</h1>
+          <p className="event-explorer__lead">
+            Browse Soroban contract events across registered contracts with filters, pagination, and
+            copy-to-clipboard contract metadata.
+          </p>
+        </div>
+        <WalletConnectButton />
+      </header>
+
+      <WidgetLayoutPanel layout={widgetLayout} onChange={setWidgetLayout} />
+
+      {visibleWidgets.map((widget) => {
+        const node = widgetRenderers[widget]?.();
+        return node ? (
+          <div key={widget} data-widget={widget}>
+            {node}
+          </div>
+        ) : null;
+      })}
+
+      <EventFiltersBar />
+      <NotificationSearchBar />
 
       {error && (
         <section className="event-explorer__error-banner" role="alert">

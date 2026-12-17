@@ -9159,3 +9159,94 @@ textarea {
   border-color: #b6c4ff;
   background: #eef2ff;
 }
+
+/* Customizable dashboard widget layouts (#1280) */
+.widget-layout {
+  border: 1px solid rgba(139, 148, 168, 0.25);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: rgba(18, 22, 30, 0.72);
+}
+.widget-layout__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.widget-layout__title {
+  margin: 0;
+  font-size: 1rem;
+}
+.widget-layout__reset {
+  border: 1px solid rgba(139, 148, 168, 0.4);
+  background: transparent;
+  color: #9aa4bf;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.widget-layout__reset:hover,
+.widget-layout__reset:focus-visible {
+  color: #e2e8ff;
+  border-color: rgba(91, 125, 255, 0.6);
+}
+.widget-layout__list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.widget-layout__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 148, 168, 0.2);
+  background: rgba(12, 16, 24, 0.6);
+}
+.widget-layout__visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #c8d0e6;
+  cursor: pointer;
+}
+.widget-layout__move-group {
+  display: inline-flex;
+  gap: 6px;
+}
+.widget-layout__move {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid rgba(91, 125, 255, 0.4);
+  background: rgba(91, 125, 255, 0.12);
+  color: #cbd5f5;
+  cursor: pointer;
+}
+.widget-layout__move:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.widget-layout__move:hover:not(:disabled),
+.widget-layout__move:focus-visible:not(:disabled) {
+  background: rgba(91, 125, 255, 0.28);
+}
+[data-theme='light'] .widget-layout {
+  background: #ffffff;
+  border-color: #e2e6ee;
+}
+[data-theme='light'] .widget-layout__item {
+  background: #f6f8fc;
+  border-color: #e4e9f2;
+}
+[data-theme='light'] .widget-layout__visibility {
+  color: #2b3350;
+}

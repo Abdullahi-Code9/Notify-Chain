@@ -27,8 +27,6 @@ import { useTheme } from './hooks/useTheme';
 import { useIsMobileNav } from './hooks/useMediaQuery';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { KeyboardShortcutsHelp } from './components/KeyboardShortcutsHelp';
-import { DeliveryHeatmap } from './components/DeliveryHeatmap';
-import { useEventStore } from './store/eventStore';
 import { SyncStatus } from './components/SyncStatus';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardLayout } from './layouts/DashboardLayout';
@@ -46,7 +44,6 @@ export function App() {
 
   const isMobileNav = useIsMobileNav();
   const { theme, toggleTheme } = useTheme();
-  const events = useEventStore((state) => state.events);
 
   const tabListRef = useRef<HTMLDivElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
@@ -180,7 +177,7 @@ export function App() {
               hidden={tab !== item.id}
               className="app__panel"
             >
-              {tab === item.id && renderPanel(item.id, events)}
+              {tab === item.id && renderPanel(item.id)}
             </div>
           ))}
         </main>
@@ -199,16 +196,12 @@ export function App() {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function renderPanel(tab: Tab, events: any[]) {
+function renderPanel(tab: Tab) {
   switch (tab) {
     case 'explorer':
       return (
         <ErrorBoundary section="Event Explorer">
-          <>
-            <EventExplorerPage />
-            <DeliveryHeatmap events={events} />
-          </>
+          <EventExplorerPage />
         </ErrorBoundary>
       );
 
