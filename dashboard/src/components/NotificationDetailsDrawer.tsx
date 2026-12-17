@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { BlockchainEvent } from '../types/event';
-import { formatTimestamp } from '../utils/formatTime';
+import { formatTimestamp, formatUtcTimestamp, toUtcIsoString } from '../utils/formatTime';
+import { useActiveTimeZone } from '../store/timezoneStore';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { getEventTypePresentation } from '../utils/eventTypeMapping';
 import { PayloadViewer } from './PayloadViewer';
 import { buildEventDetailHash } from '../utils/eventUrlState';
+import { formatRawPayload, copyPayloadToClipboard } from '../utils/payloadViewer';
+import { buildEventShareUrl } from '../utils/eventUrlState';
 
 type FetchState<T> =
   | { status: 'idle' }
@@ -74,6 +77,8 @@ export function NotificationDetailsDrawer({
     status: 'idle',
   });
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  const [isRawView, setIsRawView] = useState<boolean>(false);
+  const timeZone = useActiveTimeZone();
 
   const resolvedFetcher = useMemo(
     () => fetchMetadata ?? (async (e: BlockchainEvent) => defaultMetadata(e)),
@@ -241,6 +246,14 @@ export function NotificationDetailsDrawer({
             >
               Copy
             </button>
+            <button
+              type="button"
+              className="drawer__action"
+              onClick={() => void tryCopy('Event link', buildEventShareUrl(notification.eventId))}
+              aria-label="Copy link to this event"
+            >
+              Copy link
+            </button>
           </div>
           <div className="drawer__row">
             <span className="drawer__label">Tx Hash</span>
@@ -261,7 +274,15 @@ export function NotificationDetailsDrawer({
           <div className="drawer__row">
             <span className="drawer__label">Observed</span>
             <span className="drawer__value drawer__value--wrap">
-              {formatTimestamp(notification.receivedAt)}
+              {formatTimestamp(notification.receivedAt, timeZone)}
+            </span>
+          </div>
+          <div className="drawer__row">
+            <span className="drawer__label">Observed (UTC)</span>
+            <span className="drawer__value drawer__value--wrap">
+              <time dateTime={toUtcIsoString(notification.receivedAt)}>
+                {formatUtcTimestamp(notification.receivedAt)}
+              </time>
             </span>
           </div>
 
@@ -298,8 +319,11 @@ export function NotificationDetailsDrawer({
                     <div className="drawer__timeline-dot" aria-hidden="true" />
                     <div className="drawer__timeline-body">
                       <div className="drawer__timeline-title">{entry.label}</div>
-                      <div className="drawer__timeline-time">
-                        {formatTimestamp(entry.timestampMs)}
+                      <div
+                        className="drawer__timeline-time"
+                        title={`UTC: ${formatUtcTimestamp(entry.timestampMs)}`}
+                      >
+                        {formatTimestamp(entry.timestampMs, timeZone)}
                       </div>
                       {entry.detail && (
                         <div className="drawer__timeline-detail">{entry.detail}</div>

@@ -6,10 +6,13 @@ import type {
   NotificationSortOption,
 } from '../types/event';
 import { filterEvents } from '../utils/eventData';
+import { loadDashboardPreferences, saveDashboardPreferences } from '../utils/dashboardPreferences';
 
 interface EventStoreState {
   events: BlockchainEvent[];
   filters: EventFilters;
+  /** Event ids selected for side-by-side comparison (#1156). */
+  selectedEventIds: string[];
   isLoading: boolean;
   error: string | null;
   lastFetchedAt: number;
@@ -28,12 +31,17 @@ interface EventStoreState {
   setDateTo: (dateTo: string) => void;
   setTxHashFilter: (txHash: string) => void;
   setSortBy: (sortBy: NotificationSortOption) => void;
+  addTopicFilter: (topic: string) => void;
+  removeTopicFilter: (topic: string) => void;
+  clearTopicFilters: () => void;
   setLoading: (isLoading: boolean) => void;
   setError: (error: string | null) => void;
   markSyncSuccess: () => void;
   markSyncFailure: (error: string) => void;
   updateEventStatus: (targetEventId: string, status: NotificationLifecycleStatus) => void;
   invalidateEvents: () => void;
+  toggleEventSelection: (eventId: string) => void;
+  clearEventSelection: () => void;
 }
 
 function dedupeEventsById(events: BlockchainEvent[]): BlockchainEvent[] {
@@ -210,6 +218,194 @@ export const useEventStore = create<EventStoreState>((set) => ({
 }));
 
 export function selectFilteredEvents(state: EventStoreState): BlockchainEvent[] {
+
+export const useEventStore = create<EventStoreState>(
+  (set) => ({
+    events: [],
+
+    filters: {
+      search: '',
+      contractAddress: 'all',
+      eventType: 'all',
+      status: 'all',
+      dateFrom: '',
+      dateTo: '',
+      txHash: '',
+      sortBy: loadPersistedSort(),
+      topics: [],
+      sortBy: loadDashboardPreferences().defaultSort,
+    },
+
+    selectedEventIds: [],
+
+    isLoading: false,
+    error: null,
+    lastFetchedAt: 0,
+    lastSuccessfulSyncAt: null,
+    lastSyncFailureAt: null,
+    lastSyncError: null,
+
+    setEvents: (events) =>
+      set({
+        events: dedupeEventsById(events),
+        lastFetchedAt: Date.now(),
+      }),
+
+    appendEvents: (events) =>
+      set((state) => ({
+        events: dedupeEventsById([
+          ...state.events,
+          ...events,
+        ]),
+      })),
+
+    setSearch: (search) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          search,
+        },
+      })),
+
+    setContractFilter: (contractAddress) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          contractAddress,
+        },
+      })),
+
+    setEventTypeFilter: (eventType) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          eventType,
+        },
+      })),
+
+    setStatusFilter: (status) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          status,
+        },
+      })),
+
+    setDateFrom: (dateFrom) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          dateFrom,
+        },
+      })),
+
+    setDateTo: (dateTo) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          dateTo,
+        },
+      })),
+
+    setTxHashFilter: (txHash) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          txHash,
+        },
+      })),
+
+    setSortBy: (sortBy) => {
+      saveDashboardPreferences({
+        ...loadDashboardPreferences(),
+        defaultSort: sortBy,
+      });
+
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          sortBy,
+        },
+      }));
+    },
+
+    addTopicFilter: (topic) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          topics: state.filters.topics?.includes(topic)
+            ? state.filters.topics
+            : [...(state.filters.topics ?? []), topic],
+        },
+      })),
+
+    removeTopicFilter: (topic) =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          topics: (state.filters.topics ?? []).filter((t) => t !== topic),
+        },
+      })),
+
+    clearTopicFilters: () =>
+      set((state) => ({
+        filters: {
+          ...state.filters,
+          topics: [],
+        },
+      })),
+
+    setLoading: (isLoading) =>
+      set({ isLoading }),
+
+    setError: (error) =>
+      set({ error }),
+
+    markSyncSuccess: () =>
+      set({
+        lastSuccessfulSyncAt: Date.now(),
+        lastSyncFailureAt: null,
+        lastSyncError: null,
+      }),
+
+    markSyncFailure: (error) =>
+      set({
+        lastSyncFailureAt: Date.now(),
+        lastSyncError: error,
+      }),
+
+    updateEventStatus: (targetEventId, status) =>
+      set((state) => ({
+        events: state.events.map((event) =>
+          event.eventId === targetEventId ||
+          event.relatedNotificationId === targetEventId
+            ? {
+                ...event,
+                notificationStatus: status,
+              }
+            : event,
+        ),
+      })),
+
+    invalidateEvents: () =>
+      set({
+        lastFetchedAt: 0,
+      }),
+
+    toggleEventSelection: (eventId) =>
+      set((state) => ({
+        selectedEventIds: state.selectedEventIds.includes(eventId)
+          ? state.selectedEventIds.filter((id) => id !== eventId)
+          : [...state.selectedEventIds, eventId],
+      })),
+
+    clearEventSelection: () => set({ selectedEventIds: [] }),
+  }),
+);
+
+export function selectFilteredEvents(
+  state: EventStoreState,
+): BlockchainEvent[] {
   const { events, filters } = state;
 
   return filterEvents(
@@ -223,6 +419,7 @@ export function selectFilteredEvents(state: EventStoreState): BlockchainEvent[] 
     filters.txHash,
     filters.sortBy ?? 'newest',
     filters.category,
+    filters.topics ?? [],
   );
 }
 
@@ -239,6 +436,21 @@ export function selectContractOptions(state: EventStoreState): string[] {
 }
 
 export function selectEventTypeOptions(state: EventStoreState): string[] {
+export function selectSelectedEvents(state: EventStoreState): BlockchainEvent[] {
+  if (state.selectedEventIds.length === 0) return [];
+  const byId = new Map(state.events.map((event) => [event.eventId, event]));
+  return state.selectedEventIds
+    .map((id) => byId.get(id))
+    .filter((event): event is BlockchainEvent => Boolean(event));
+}
+
+export function selectTopicOptions(state: EventStoreState): string[] {
+  return Array.from(new Set(state.events.flatMap((event) => event.topic ?? [])));
+}
+
+export function selectEventTypeOptions(
+  state: EventStoreState,
+): string[] {
   return Array.from(
     new Set(
       state.events.map((event) => event.eventName).filter((name): name is string => Boolean(name)),

@@ -3,6 +3,10 @@ import type { BlockchainEvent } from '../types/event';
 import { formatRelativeTimestamp, formatTimestamp } from '../utils/formatTime';
 import { formatPayloadPreview } from '../utils/payloadViewer';
 import { getEventBadgeClass, isKnownEventType } from '../utils/eventTypeMapping';
+import { formatRelativeTimestamp, formatTimestamp, formatUtcTimestamp } from '../utils/formatTime';
+import { formatNumber } from '../utils/formatNumber';
+import { useActiveTimeZone } from '../store/timezoneStore';
+import { useActiveLocale } from '../store/localeStore';
 import { CopyButton } from './CopyButton';
 
 export type EventCardVariant = 'compact' | 'expanded';
@@ -18,6 +22,10 @@ function shortenAddress(address: string): string {
   if (address.length <= 12) return address;
   return `${address.slice(0, 6)}...${address.slice(-4)}`;
 }
+
+import { getEventBadgeClass } from '../utils/eventTypeMapping';
+import { EXTERNAL_LINK_PROPS, getEventExplorerUrl } from '../utils/explorerLinks';
+import { PrintableEventDetails } from './PrintableEventDetails';
 
 function SkeletonLine({ width = '100%', height = '14px' }: { width?: string; height?: string }) {
   return <span className="event-card__skeleton" style={{ width, height }} aria-hidden="true" />;
@@ -105,6 +113,9 @@ function CompactCard({
   event: BlockchainEvent;
   onClick?: (e: BlockchainEvent) => void;
 }) {
+function CompactCard({ event, onClick }: { event: BlockchainEvent; onClick?: (e: BlockchainEvent) => void }) {
+  const timeZone = useActiveTimeZone();
+  const locale = useActiveLocale();
   const displayName = event.eventName ?? event.type;
   // Badge presentation keys off the event name; a null name intentionally
   // falls back to the neutral default badge (#504).
@@ -125,19 +136,27 @@ function CompactCard({
     >
       <div className="event-card__primary">
         <span className={`event-card__badge ${badgeClass}`}>{displayName}</span>
-        <span className="event-card__ledger">Ledger {event.ledger}</span>
+        <span className="event-card__ledger" data-raw={event.ledger}>
+          Ledger {formatNumber(event.ledger, locale)}
+        </span>
       </div>
       <div className="event-card__meta">
         <span className="event-card__address" title={event.contractAddress}>
           {shortenAddress(event.contractAddress)}
         </span>
-        <span className="event-card__time" title={formatTimestamp(event.receivedAt)}>
-          {formatRelativeTimestamp(event.receivedAt)}
+        <span
+          className="event-card__time"
+          data-raw={event.receivedAt}
+          title={`${formatTimestamp(event.receivedAt, timeZone, locale)} (UTC: ${formatUtcTimestamp(event.receivedAt)})`}
+        >
+          {formatRelativeTimestamp(event.receivedAt, Date.now(), timeZone, locale)}
         </span>
       </div>
       <div className="event-card__details">
         <span className="event-card__value-preview" title={payloadPreviewText(event.value)}>
           Value: {payloadPreviewText(event.value)}
+        <span className="event-card__value-preview" data-raw={event.value} title={event.value}>
+          Value: {formatNumber(event.value, locale)}
         </span>
         {event.txHash && (
           <span title={event.txHash}>
@@ -157,9 +176,13 @@ function ExpandedCard({
   event: BlockchainEvent;
   onClick?: (e: BlockchainEvent) => void;
 }) {
+  const timeZone = useActiveTimeZone();
+  const locale = useActiveLocale();
   const displayName = event.eventName ?? event.type;
   const badgeClass = getEventBadgeClass(event.eventName ?? null);
   const isKnown = isKnownEventType(event.eventName ?? event.type);
+  const badgeClass = getEventBadgeClass(event.eventName);
+  const explorerUrl = getEventExplorerUrl(event);
   const Wrapper = onClick ? 'div' : 'article';
   const topics = Array.isArray(event.topic) ? event.topic : [];
 
@@ -199,19 +222,31 @@ function ExpandedCard({
                 <span className="event-card__id-text">{shortenAddress(event.txHash)}</span>
                 <CopyButton value={event.txHash} label="transaction hash" size="xs" />
                 <CopyButton value={event.txHash} label="tx hash" size="xs" />
+                {explorerUrl && (
+                  <a
+                    className="event-card__explorer-link"
+                    href={explorerUrl}
+                    {...EXTERNAL_LINK_PROPS}
+                  >
+                    View on Stellar Explorer
+                  </a>
+                )}
               </dd>
             </div>
           )}
 
           <div className="event-card__field">
             <dt>Ledger</dt>
-            <dd>{event.ledger.toLocaleString()}</dd>
+            <dd data-raw={event.ledger}>{formatNumber(event.ledger, locale)}</dd>
           </div>
 
           <div className="event-card__field">
             <dt>Value</dt>
             <dd className="event-card__payload" title={payloadPreviewText(event.value)}>
               {payloadPreviewText(event.value)}
+            <dd className="event-card__payload" data-raw={event.value} title={event.value}>
+              {formatNumber(event.value, locale)}
+              <CopyButton value={event.value} label="value" size="xs" />
             </dd>
           </div>
 
@@ -232,7 +267,14 @@ function ExpandedCard({
 
           <div className="event-card__field">
             <dt>Received</dt>
-            <dd>{formatTimestamp(event.receivedAt)}</dd>
+            <dd data-raw={event.receivedAt}>{formatTimestamp(event.receivedAt, timeZone, locale)}</dd>
+          </div>
+
+          <div className="event-card__field">
+            <dt>Received (UTC)</dt>
+            <dd>
+              <code>{formatUtcTimestamp(event.receivedAt)}</code>
+            </dd>
           </div>
 
           <div className="event-card__field">
@@ -241,6 +283,14 @@ function ExpandedCard({
           </div>
         </dl>
       </div>
+
+      <div className="event-card__actions event-card__actions--no-print">
+        <button type="button" className="event-card__print-button" onClick={() => window.print()}>
+          Print details
+        </button>
+      </div>
+
+      <PrintableEventDetails event={event} />
     </Wrapper>
   );
 }

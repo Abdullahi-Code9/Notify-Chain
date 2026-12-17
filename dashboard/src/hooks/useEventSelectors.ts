@@ -2,6 +2,14 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { selectEventCount, selectFilters, useEventStore } from '../store/eventStore';
 import { filterEvents, getEventCategory } from '../utils/eventData';
+import {
+  selectEventCount,
+  selectFilters,
+  selectSelectedEvents,
+  selectTopicOptions,
+  useEventStore,
+} from '../store/eventStore';
+import { filterEvents } from '../utils/eventData';
 
 export function useFilteredEvents() {
   const events = useEventStore((state) => state.events);
@@ -20,8 +28,23 @@ export function useFilteredEvents() {
         filters.txHash,
         filters.sortBy ?? 'newest',
         filters.category,
+        filters.topics ?? [],
       ),
     [events, filters],
+  );
+}
+
+export function useTopicOptions() {
+  return useEventStore(selectTopicOptions);
+}
+
+export function useTopicFilterActions() {
+  return useEventStore(
+    useShallow((state) => ({
+      addTopicFilter: state.addTopicFilter,
+      removeTopicFilter: state.removeTopicFilter,
+      clearTopicFilters: state.clearTopicFilters,
+    })),
   );
 }
 
@@ -49,6 +72,20 @@ export function useFilterOptions() {
 
     return { contractOptions, eventTypeOptions, categoryOptions };
   }, [events]);
+}
+
+export function useEventSelection() {
+  return useEventStore(
+    useShallow((state) => ({
+      selectedEventIds: state.selectedEventIds,
+      toggleEventSelection: state.toggleEventSelection,
+      clearEventSelection: state.clearEventSelection,
+    })),
+  );
+}
+
+export function useSelectedEvents() {
+  return useEventStore(useShallow(selectSelectedEvents));
 }
 
 export function useEventLoadingState() {

@@ -134,12 +134,13 @@ const ALL_MOCK_EVENTS = generateMockActivityEvents(100);
 // Main ActivityFeed component
 export function ActivityFeed() {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [total, setTotal] = useState(0);
   const [realTimeEnabled, setRealTimeEnabled] = useState(true);
+  const [usingMock, setUsingMock] = useState(false);
 
   // Real-time events are prepended; track them separately so pagination totals
   // stay accurate without mixing them into the paginated data.
@@ -168,6 +169,19 @@ export function ActivityFeed() {
       }
     } catch {
       setError('Failed to load activity feed');
+      const data = await fetchActivityFeed(pageNum, size);
+      setEvents(data.events);
+      setTotal(data.total);
+      setUsingMock(false);
+    } catch (requestError) {
+      const start = (pageNum - 1) * size;
+      const end = start + size;
+      const reason = requestError instanceof Error ? ` (${requestError.message})` : '';
+
+      setEvents(ALL_MOCK_EVENTS.slice(start, end));
+      setTotal(ALL_MOCK_EVENTS.length);
+      setUsingMock(true);
+      setError(`The activity service is unavailable${reason}. Showing sample activity instead.`);
     } finally {
       setLoading(false);
     }
@@ -229,6 +243,7 @@ export function ActivityFeed() {
 
           <p className="activity-feed__subtitle">
             Recent actions and system events ({total.toLocaleString()} total)
+            {usingMock ? ' · sample data' : ''}
           </p>
         </div>
 
