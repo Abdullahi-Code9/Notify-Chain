@@ -63,8 +63,19 @@ export interface NotificationDetailsDrawerProps {
   fetchMetadata?: (event: BlockchainEvent) => Promise<NotificationDetailsMetadata>;
 }
 
-function PayloadNode({ label, value, depth = 0 }: { label: string; value: unknown; depth?: number }) {
+function PayloadNode({
+  label,
+  value,
+  depth = 0,
+}: {
+  label: string;
+  value: unknown;
+  depth?: number;
+}) {
   const [visibleCount, setVisibleCount] = useState(100);
+  // Nested nodes start collapsed; only the root payload is expanded so large
+  // payloads stay scannable until an operator expands a specific branch.
+  const [open, setOpen] = useState(depth === 0);
   const isArray = Array.isArray(value);
   const isObject = value !== null && typeof value === 'object' && !isArray;
 
@@ -75,28 +86,47 @@ function PayloadNode({ label, value, depth = 0 }: { label: string; value: unknow
     const kind = isArray ? 'Array' : 'Object';
 
     return (
-      <details className="drawer__payload-node" open={depth === 0}>
-        <summary>{label}: {kind} ({entries.length})</summary>
-        <div className="drawer__payload-children">
-          {entries.slice(0, visibleCount).map(([key, child]) => (
-            <PayloadNode key={key} label={key} value={child} depth={depth + 1} />
-          ))}
-          {visibleCount < entries.length && (
-            <button
-              type="button"
-              className="drawer__action"
-              onClick={() => setVisibleCount((count) => count + 100)}
-            >
-              Show {Math.min(100, entries.length - visibleCount)} more
-            </button>
-          )}
-        </div>
+      <details
+        className="drawer__payload-node"
+        open={open}
+        onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}
+      >
+        <summary
+          onClick={(event) => {
+            // jsdom does not emulate native <summary> toggling, so manage the
+            // expanded state explicitly for both browsers and tests.
+            event.preventDefault();
+            setOpen((previous) => !previous);
+          }}
+        >
+          {label}: {kind} ({entries.length})
+        </summary>
+        {open && (
+          <div className="drawer__payload-children">
+            {entries.slice(0, visibleCount).map(([key, child]) => (
+              <PayloadNode key={key} label={key} value={child} depth={depth + 1} />
+            ))}
+            {visibleCount < entries.length && (
+              <button
+                type="button"
+                className="drawer__action"
+                onClick={() => setVisibleCount((count) => count + 100)}
+              >
+                Show {Math.min(100, entries.length - visibleCount)} more
+              </button>
+            )}
+          </div>
+        )}
       </details>
     );
   }
 
   const displayValue = typeof value === 'string' ? JSON.stringify(value) : String(value);
-  return <div className="drawer__payload-leaf">{label}: {displayValue}</div>;
+  return (
+    <div className="drawer__payload-leaf">
+      {label}: {displayValue}
+    </div>
+  );
 }
 
 export function NotificationDetailsDrawer({
@@ -210,8 +240,12 @@ export function NotificationDetailsDrawer({
         <header className="drawer__header">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-              <span className={`event-card__badge ${presentation.badgeClass}`}>{presentation.label}</span>
-              <span className="drawer__eyebrow" style={{ margin: 0 }}>Category: {presentation.category}</span>
+              <span className={`event-card__badge ${presentation.badgeClass}`}>
+                {presentation.label}
+              </span>
+              <span className="drawer__eyebrow" style={{ margin: 0 }}>
+                Category: {presentation.category}
+              </span>
             </div>
             <h2 className="drawer__title">{title}</h2>
           </div>
@@ -320,7 +354,15 @@ export function NotificationDetailsDrawer({
 
           {/* Raw Event Payload Viewer (Issue #609) & Payload Copy Action (Issue #610) */}
           <div className="drawer__row drawer__row--stack">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '6px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                width: '100%',
+                marginBottom: '6px',
+              }}
+            >
               <span className="drawer__label">Payload</span>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
@@ -345,17 +387,26 @@ export function NotificationDetailsDrawer({
             {isRawView ? (
               <div className="drawer__raw-container" style={{ width: '100%' }}>
                 {formattedPayload.hasRedactions && (
-                  <p className="drawer__muted" style={{ fontSize: '12px', color: '#e5c07b', marginBottom: '4px' }}>
+                  <p
+                    className="drawer__muted"
+                    style={{ fontSize: '12px', color: '#e5c07b', marginBottom: '4px' }}
+                  >
                     🔒 Sensitive configuration values have been redacted.
                   </p>
                 )}
-                <pre className="drawer__payload drawer__payload--raw" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }} title={formattedPayload.formatted}>
+                <pre
+                  className="drawer__payload drawer__payload--raw"
+                  style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+                  title={formattedPayload.formatted}
+                >
                   {formattedPayload.formatted}
                 </pre>
               </div>
             ) : (
               <div className="drawer__payload" aria-label="Structured event payload">
-                {parsedPayload !== undefined && parsedPayload !== null && typeof parsedPayload === 'object' ? (
+                {parsedPayload !== undefined &&
+                parsedPayload !== null &&
+                typeof parsedPayload === 'object' ? (
                   <PayloadNode label="payload" value={parsedPayload} />
                 ) : (
                   <pre title={formattedPayload.formatted}>{formattedPayload.formatted}</pre>

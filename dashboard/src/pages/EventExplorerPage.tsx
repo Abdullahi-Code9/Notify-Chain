@@ -9,6 +9,7 @@ import { NotificationDetailsDrawer } from '../components/NotificationDetailsDraw
 import { IndexingHealthPanel } from '../components/IndexingHealthPanel';
 import { NotificationHealthPanel } from '../components/NotificationHealthPanel';
 import { NotificationSummaryPanel } from '../components/NotificationSummaryPanel';
+import { EventActivityChart } from '../components/EventActivityChart';
 import { EmptyState } from '../components/EmptyState';
 import {
   useEventFilters,
@@ -16,13 +17,13 @@ import {
   useFilteredEvents,
 } from '../hooks/useEventSelectors';
 import { useEventStore } from '../store/eventStore';
+import { fetchEvents, fetchStatus, type ContractStatus } from '../services/eventsApi';
 import {
-  fetchEvents,
-  fetchStatus,
-  isListenerApiTimeoutError,
-  type ContractStatus,
-} from '../services/eventsApi';
-import { openEventStream, toEventStreamUrl } from '../services/eventStream';
+  computeEventActivity,
+  DEFAULT_EVENT_ACTIVITY_RANGE,
+  EVENT_ACTIVITY_RANGES,
+  type EventActivityRange,
+} from '../utils/eventActivityData';
 import { resolveIndexingHealthUrl } from '../services/indexingHealthApi';
 import { resolveNotificationHealthUrl } from '../services/notificationHealthApi';
 import { generateMockEvents } from '../utils/eventData';
@@ -35,7 +36,6 @@ const DEFAULT_EVENT_COUNT = 5000;
 const DEFAULT_LIMIT = 12;
 const EVENT_ID_PARAM = 'eventId';
 const API_URL = import.meta.env.VITE_EVENTS_API_URL ?? 'http://localhost:8787/api/events';
-const STREAM_URL = toEventStreamUrl(API_URL);
 const POLL_INTERVAL_MS = 15_000;
 const LISTENER_BASE_URL = API_URL.replace('/api/events', '');
 const INDEXING_HEALTH_URL =
@@ -78,12 +78,14 @@ export function EventExplorerPage() {
   const [limit, setLimit] = useState(() => parseLimitParam(initialSearch));
   const [selectedNotification, setSelectedNotification] = useState<BlockchainEvent | null>(null);
   const [contractStatuses, setContractStatuses] = useState<ContractStatus[]>([]);
-  const [activityRange, setActivityRange] =
-    useState<EventActivityRange>(DEFAULT_EVENT_ACTIVITY_RANGE);
+  const [activityRange, setActivityRange] = useState<EventActivityRange>(
+    DEFAULT_EVENT_ACTIVITY_RANGE,
+  );
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
   const events = useEventStore((state) => state.events);
   const setEvents = useEventStore((state) => state.setEvents);
-  const appendEvents = useEventStore((state) => state.appendEvents);
   const setLoading = useEventStore((state) => state.setLoading);
   const setError = useEventStore((state) => state.setError);
   const markSyncSuccess = useEventStore((state) => state.markSyncSuccess);
@@ -92,6 +94,7 @@ export function EventExplorerPage() {
   const setContractFilter = useEventStore((state) => state.setContractFilter);
   const setEventTypeFilter = useEventStore((state) => state.setEventTypeFilter);
   const setStatusFilter = useEventStore((state) => state.setStatusFilter);
+  const setTxHashFilter = useEventStore((state) => state.setTxHashFilter);
   const setDateFrom = useEventStore((state) => state.setDateFrom);
   const setDateTo = useEventStore((state) => state.setDateTo);
   // Re-fetch whenever lastFetchedAt is reset to 0 (via invalidateEvents()) so
@@ -126,7 +129,7 @@ export function EventExplorerPage() {
           setEvents(remoteEvents);
           markSyncSuccess();
         }
-      } catch (error) {
+      } catch {
         if (!cancelled) {
           setEvents(generateMockEvents(DEFAULT_EVENT_COUNT));
           setError('Listener API unavailable — showing mock events for demo.');
@@ -178,10 +181,9 @@ export function EventExplorerPage() {
 
     return () => {
       cancelled = true;
-      if (intervalId) clearInterval(intervalId);
-      closeStream?.();
+      clearInterval(intervalId);
     };
-  }, [appendEvents, setEvents, markSyncSuccess, markSyncFailure]);
+  }, [lastFetchedAt, markSyncFailure, markSyncSuccess, setError, setEvents, setLoading]);
 
   // Clear stale events and re-fetch whenever the connected wallet address
   // changes (switch or disconnect). This is the fix for issue #175.
@@ -196,7 +198,7 @@ export function EventExplorerPage() {
         setEvents(remoteEvents);
         markSyncSuccess();
       })
-      .catch((error) => {
+      .catch(() => {
         setEvents(generateMockEvents(DEFAULT_EVENT_COUNT));
         setError('Listener API unavailable — showing mock events for demo.');
         markSyncFailure('Wallet refresh failed');
@@ -226,6 +228,7 @@ export function EventExplorerPage() {
     filters.status,
     filters.dateFrom,
     filters.dateTo,
+    filters.txHash,
   ]);
 
   useEffect(() => {
@@ -287,13 +290,22 @@ export function EventExplorerPage() {
 
   const handleClearFilters = useCallback(() => {
     setSearch('');
-    setContractFilter('');
-    setEventTypeFilter('');
+    setContractFilter('all');
+    setEventTypeFilter('all');
     setStatusFilter('all');
+    setTxHashFilter('');
     setDateFrom('');
     setDateTo('');
     setPage(1);
-  }, [setSearch, setContractFilter, setEventTypeFilter, setStatusFilter, setDateFrom, setDateTo]);
+  }, [
+    setContractFilter,
+    setDateFrom,
+    setDateTo,
+    setEventTypeFilter,
+    setSearch,
+    setStatusFilter,
+    setTxHashFilter,
+  ]);
 
   const handleRetry = useCallback(async () => {
     setIsRefreshing(true);
@@ -367,7 +379,6 @@ export function EventExplorerPage() {
       <EventFiltersBar />
       <NotificationSearchBar />
 
-      {error && !filteredEvents.length && (
       <section className="event-activity" aria-labelledby="event-activity-heading">
         <div className="event-activity__header">
           <h2 id="event-activity-heading">Event Activity</h2>

@@ -83,7 +83,7 @@ export function isListenerApiTimeoutError(error: unknown): boolean {
 async function fetchWithTimeout(
   input: RequestInfo | URL,
   init: RequestInit = {},
-  timeoutMs = LISTENER_API_TIMEOUT_MS
+  timeoutMs = LISTENER_API_TIMEOUT_MS,
 ): Promise<Response> {
   const controller = new AbortController();
   const signal = init.signal;
@@ -136,11 +136,7 @@ export async function fetchEvents(apiUrl: string): Promise<BlockchainEvent[]> {
  * notification-provider failures and verify recovery behavior without
  * relying on real network or timing conditions.
  */
-export type FailureComponent =
-  | 'rpc'
-  | 'database'
-  | 'scheduler'
-  | 'notification-provider';
+export type FailureComponent = 'rpc' | 'database' | 'scheduler' | 'notification-provider';
 
 export interface InjectedFailure {
   component: FailureComponent;
@@ -155,11 +151,7 @@ const injectedFailures = new Map<FailureComponent, InjectedFailure>();
  * Register a controlled failure for a component. Deterministic: the failure
  * is consumed a fixed number of times before recovery is observed.
  */
-export function injectFailure(
-  component: FailureComponent,
-  times = 1,
-  message?: string
-): void {
+export function injectFailure(component: FailureComponent, times = 1, message?: string): void {
   injectedFailures.set(component, { component, remaining: times, message });
 }
 
@@ -183,9 +175,7 @@ function consumeFailure(component: FailureComponent): Error | null {
   if (!failure || failure.remaining <= 0) return null;
   failure.remaining -= 1;
   if (failure.remaining <= 0) injectedFailures.delete(component);
-  return new Error(
-    failure.message ?? `Injected ${component} failure`
-  );
+  return new Error(failure.message ?? `Injected ${component} failure`);
 }
 
 /**
@@ -194,7 +184,7 @@ function consumeFailure(component: FailureComponent): Error | null {
  */
 export async function withFailureInjection<T>(
   component: FailureComponent,
-  operation: () => Promise<T>
+  operation: () => Promise<T>,
 ): Promise<T> {
   const error = consumeFailure(component);
   if (error) throw error;
@@ -229,7 +219,7 @@ export async function searchNotifications(
   if (params.sortBy) url.searchParams.set('sortBy', params.sortBy);
 
   return withFailureInjection('database', async () => {
-    const response = await fetch(url.toString());
+    const response = await fetchWithTimeout(url.toString());
     if (!response.ok) {
       throw new Error(`Search failed: ${response.status}`);
     }

@@ -124,11 +124,7 @@ describe('NotificationDetailsDrawer', () => {
     });
 
     const { container } = render(
-      <NotificationDetailsDrawer
-        isOpen={true}
-        notification={notification}
-        onClose={() => {}}
-      />
+      <NotificationDetailsDrawer isOpen={true} notification={notification} onClose={() => {}} />,
     );
 
     expect(screen.getByText('Payload')).toBeInTheDocument();
@@ -146,7 +142,7 @@ describe('NotificationDetailsDrawer', () => {
         isOpen={true}
         notification={makeNotification()}
         onClose={() => {}}
-      />
+      />,
     );
 
     expect(screen.getByRole('button', { name: 'Close drawer' })).toBeInTheDocument();

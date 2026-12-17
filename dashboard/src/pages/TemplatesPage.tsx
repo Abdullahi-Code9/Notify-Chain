@@ -6,12 +6,7 @@ import {
 } from '../types/notificationTemplate';
 import { templatesApi } from '../services/templatesApi';
 import { EmptyState } from '../components/EmptyState';
-import {
-  FormField,
-  FormInput,
-  FormSelect,
-  FormTextarea,
-} from '../components/FormField';
+import { FormField, FormInput, FormSelect, FormTextarea } from '../components/FormField';
 
 type ViewMode = 'list' | 'create' | 'edit' | 'preview';
 
@@ -19,15 +14,12 @@ export function TemplatesPage() {
   const [templates, setTemplates] = useState<NotificationTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
-  const [selectedTemplate, setSelectedTemplate] =
-    useState<NotificationTemplate | null>(null);
-  const [formData, setFormData] =
-    useState<Partial<CreateNotificationTemplateInput>>({
-      type: 'email',
-      variables: [],
-    });
-  const [previewVariables, setPreviewVariables] =
-    useState<Record<string, string>>({});
+  const [selectedTemplate, setSelectedTemplate] = useState<NotificationTemplate | null>(null);
+  const [formData, setFormData] = useState<Partial<CreateNotificationTemplateInput>>({
+    type: 'email',
+    variables: [],
+  });
+  const [previewVariables, setPreviewVariables] = useState<Record<string, string>>({});
   const [attemptedSave, setAttemptedSave] = useState(false);
 
   const fieldErrors = useMemo(() => {
@@ -50,12 +42,7 @@ export function TemplatesPage() {
     }
 
     return errors;
-  }, [
-    attemptedSave,
-    formData.body,
-    formData.id,
-    formData.name,
-  ]);
+  }, [attemptedSave, formData.body, formData.id, formData.name]);
 
   useEffect(() => {
     loadTemplates();
@@ -98,29 +85,15 @@ export function TemplatesPage() {
   async function handleSave() {
     setAttemptedSave(true);
 
-    if (
-      !formData.id?.trim() ||
-      !formData.name?.trim() ||
-      !formData.body?.trim()
-    ) {
+    if (!formData.id?.trim() || !formData.name?.trim() || !formData.body?.trim()) {
       return;
     }
 
     try {
-      if (
-        viewMode === 'create' &&
-        formData.id &&
-        formData.name &&
-        formData.body
-      ) {
-        await templatesApi.create(
-          formData as CreateNotificationTemplateInput,
-        );
+      if (viewMode === 'create' && formData.id && formData.name && formData.body) {
+        await templatesApi.create(formData as CreateNotificationTemplateInput);
       } else if (viewMode === 'edit' && selectedTemplate) {
-        await templatesApi.update(
-          selectedTemplate.id,
-          formData as UpdateNotificationTemplateInput,
-        );
+        await templatesApi.update(selectedTemplate.id, formData as UpdateNotificationTemplateInput);
       }
 
       await loadTemplates();
@@ -151,15 +124,13 @@ export function TemplatesPage() {
     const renderedSubject = selectedTemplate.subject
       ? selectedTemplate.subject.replace(
           /\{\{(\w+)\}\}/g,
-          (_, key) =>
-            previewVariables[key] || `{{${key}}}`,
+          (_, key) => previewVariables[key] || `{{${key}}}`,
         )
       : '';
 
     const renderedBody = selectedTemplate.body.replace(
       /\{\{(\w+)\}\}/g,
-      (_, key) =>
-        previewVariables[key] || `{{${key}}}`,
+      (_, key) => previewVariables[key] || `{{${key}}}`,
     );
 
     return (
@@ -167,10 +138,7 @@ export function TemplatesPage() {
         <div className="templates-preview__header">
           <h3>Preview: {selectedTemplate.name}</h3>
 
-          <button
-            type="button"
-            onClick={() => setViewMode('list')}
-          >
+          <button type="button" onClick={() => setViewMode('list')}>
             Back to List
           </button>
         </div>
@@ -179,10 +147,7 @@ export function TemplatesPage() {
           <h4>Variables</h4>
 
           {selectedTemplate.variables?.map((varName) => (
-            <div
-              key={varName}
-              className="templates-preview__variable"
-            >
+            <div key={varName} className="templates-preview__variable">
               <label>{varName}:</label>
 
               <input
@@ -221,11 +186,7 @@ export function TemplatesPage() {
     return (
       <div className="templates-form">
         <div className="templates-form__header">
-          <h3>
-            {viewMode === 'create'
-              ? 'Create Template'
-              : 'Edit Template'}
-          </h3>
+          <h3>{viewMode === 'create' ? 'Create Template' : 'Edit Template'}</h3>
 
           <button
             type="button"
@@ -240,12 +201,7 @@ export function TemplatesPage() {
         </div>
 
         <div className="templates-form__fields">
-          <FormField
-            id="template-id"
-            label="ID"
-            required
-            error={fieldErrors.id ?? null}
-          >
+          <FormField id="template-id" label="ID" required error={fieldErrors.id ?? null}>
             <FormInput
               fieldId="template-id"
               type="text"
@@ -261,12 +217,7 @@ export function TemplatesPage() {
             />
           </FormField>
 
-          <FormField
-            id="template-name"
-            label="Name"
-            required
-            error={fieldErrors.name ?? null}
-          >
+          <FormField id="template-name" label="Name" required error={fieldErrors.name ?? null}>
             <FormInput
               fieldId="template-name"
               type="text"
@@ -281,10 +232,7 @@ export function TemplatesPage() {
             />
           </FormField>
 
-          <FormField
-            id="template-type"
-            label="Type"
-          >
+          <FormField id="template-type" label="Type">
             <FormSelect
               fieldId="template-type"
               value={formData.type || 'email'}
@@ -302,10 +250,7 @@ export function TemplatesPage() {
             </FormSelect>
           </FormField>
 
-          <FormField
-            id="template-subject"
-            label="Subject (optional)"
-          >
+          <FormField id="template-subject" label="Subject (optional)">
             <FormInput
               fieldId="template-subject"
               type="text"
@@ -319,12 +264,7 @@ export function TemplatesPage() {
             />
           </FormField>
 
-          <FormField
-            id="template-body"
-            label="Body"
-            required
-            error={fieldErrors.body ?? null}
-          >
+          <FormField id="template-body" label="Body" required error={fieldErrors.body ?? null}>
             <FormTextarea
               fieldId="template-body"
               value={formData.body || ''}
@@ -339,10 +279,7 @@ export function TemplatesPage() {
             />
           </FormField>
 
-          <FormField
-            id="template-variables"
-            label="Variables (comma-separated)"
-          >
+          <FormField id="template-variables" label="Variables (comma-separated)">
             <FormInput
               fieldId="template-variables"
               type="text"
@@ -360,10 +297,7 @@ export function TemplatesPage() {
           </FormField>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSave}
-        >
+        <button type="button" onClick={handleSave}>
           Save Template
         </button>
       </div>
@@ -373,24 +307,14 @@ export function TemplatesPage() {
   function renderList() {
     if (loading) {
       return (
-        <div
-          className="templates-list"
-          aria-busy="true"
-          aria-label="Loading templates"
-        >
+        <div className="templates-list" aria-busy="true" aria-label="Loading templates">
           <div className="templates-list__header">
             <h3>Templates</h3>
           </div>
 
-          <div
-            className="templates-list__items templates-list__items--skeleton"
-            role="status"
-          >
+          <div className="templates-list__items templates-list__items--skeleton" role="status">
             {Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={index}
-                className="templates-list__item templates-list__item--skeleton"
-              >
+              <div key={index} className="templates-list__item templates-list__item--skeleton">
                 <div className="skeleton-block skeleton-block--row" />
               </div>
             ))}
@@ -404,59 +328,34 @@ export function TemplatesPage() {
         <div className="templates-list__header">
           <h3>Templates</h3>
 
-          <button
-            type="button"
-            onClick={handleCreateClick}
-          >
+          <button type="button" onClick={handleCreateClick}>
             Create Template
           </button>
         </div>
 
         <div className="templates-list__items">
           {templates.map((template) => (
-            <div
-              key={template.id}
-              className="templates-list__item"
-            >
+            <div key={template.id} className="templates-list__item">
               <div className="templates-list__item-info">
                 <h4>{template.name}</h4>
 
                 <p>Type: {template.type}</p>
 
-                {template.subject && (
-                  <p>Subject: {template.subject}</p>
-                )}
+                {template.subject && <p>Subject: {template.subject}</p>}
 
-                <p className="templates-list__item-body">
-                  {template.body.substring(0, 100)}...
-                </p>
+                <p className="templates-list__item-body">{template.body.substring(0, 100)}...</p>
               </div>
 
               <div className="templates-list__item-actions">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handlePreviewClick(template)
-                  }
-                >
+                <button type="button" onClick={() => handlePreviewClick(template)}>
                   Preview
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleEditClick(template)
-                  }
-                >
+                <button type="button" onClick={() => handleEditClick(template)}>
                   Edit
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleDelete(template.id)
-                  }
-                >
+                <button type="button" onClick={() => handleDelete(template.id)}>
                   Delete
                 </button>
               </div>
@@ -482,8 +381,7 @@ export function TemplatesPage() {
   return (
     <div className="templates-page">
       {viewMode === 'list' && renderList()}
-      {(viewMode === 'create' || viewMode === 'edit') &&
-        renderForm()}
+      {(viewMode === 'create' || viewMode === 'edit') && renderForm()}
       {viewMode === 'preview' && renderPreview()}
     </div>
   );

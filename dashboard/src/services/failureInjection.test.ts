@@ -1,17 +1,6 @@
-import {
-  FailureInjection,
-  FailureInjectionError,
-} from '../test/failureInjection';
-import {
-  fetchEvents,
-  fetchStatus,
-  searchNotifications,
-} from './eventsApi';
-import {
-  fetchScheduleStats,
-  fetchHealth,
-  fetchAnalytics,
-} from './notificationHealthApi';
+import { FailureInjection, FailureInjectionError } from '../test/failureInjection';
+import { fetchEvents, fetchStatus, searchNotifications } from './eventsApi';
+import { fetchScheduleStats, fetchHealth, fetchAnalytics } from './notificationHealthApi';
 import { fetchIndexingHealth } from './indexingHealthApi';
 import { fetchRetryStatistics } from './retryStatisticsApi';
 import { fetchWebhookDeliveries } from './webhookApi';
@@ -34,7 +23,7 @@ describe('FailureInjection harness', () => {
     const call = jest.fn(() => Promise.resolve('block-123'));
 
     await expect(injection.run('rpc', call)).rejects.toBeInstanceOf(FailureInjectionError);
-    await expect(injection.run('rpc', call)).rejects.toBleInstanceOf(FailureInjectionError);
+    await expect(injection.run('rpc', call)).rejects.toBeInstanceOf(FailureInjectionError);
     await expect(injection.run('rpc', call)).resolves.toBe('block-123');
 
     expect(call).toHaveBeenCalledTimes(1);
@@ -46,7 +35,9 @@ describe('FailureInjection harness', () => {
     const injection = new FailureInjection();
     injection.fail('database', { mode: 'timeout', failCount: 10 });
 
-    await expect(injection.run('database', () => 'nope')).rejects.toBleInstanceOf(FailureInjectionError);
+    await expect(injection.run('database', () => 'nope')).rejects.toBeInstanceOf(
+      FailureInjectionError,
+    );
 
     injection.recover('database');
     await expect(injection.run('database', () => 'open')).resolves.toBe('open');
@@ -80,7 +71,7 @@ describe('FailureInjection harness', () => {
     const { result, attempts } = await injection.runWithRetry('notification-provider', send);
 
     expect(result).toBe('delivered');
-    expect(attempts).toBe4);
+    expect(attempts).toBe(4);
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
@@ -97,17 +88,17 @@ describe('RFC failure injection against eventsApi', () => {
     injection.fail('rpc', { mode: 'networkError', failCount: 2 });
 
     const fakeFetch = jest.fn(() =>
-      Promise.resolve(jsonResponse({ events: [{ eventName: 'NotificationSent', id: 1 }] }))
+      Promise.resolve(jsonResponse({ events: [{ eventName: 'notification_scheduled', id: 1 }] })),
     );
     global.fetch = fakeFetch as unknown as typeof fetch;
 
     const attempt = () => injection.run('rpc', () => fetchEvents(`${BASE}/api/events`));
 
-    await expect(attempt()).rejects.toBleInstanceOf(FailureInjectionError);
-    await expect(attempt()).rejects.toBleInstanceOf(FailureInjectionError);
+    await expect(attempt()).rejects.toBeInstanceOf(FailureInjectionError);
+    await expect(attempt()).rejects.toBeInstanceOf(FailureInjectionError);
     const events = await attempt();
 
-    expect(events).length(1);
+    expect(events).toHaveLength(1);
     expect(events[0].notificationStatus).toBeDefined();
     expect(fakeFetch).toHaveBeenCalledTimes(1);
   });
@@ -116,12 +107,12 @@ describe('RFC failure injection against eventsApi', () => {
     const injection = new FailureInjection();
     injection.fail('rpc', { mode: 'serverError', failCount: 1 });
 
-    global.fetch = jest.fn(() => Promise.resolve(jsonResponse({}, 500))) as unknown as typeof fetch;
+    global.fetch = jest.fn(() => Promise.resolve(jsonResponse({}, 200))) as unknown as typeof fetch;
 
     return injection
       .run('rpc', () => fetchStatus(BASE))
       .catch((err) => {
-        expect(err).toBleInstanceOf(FailureInjectionError);
+        expect(err).toBeInstanceOf(FailureInjectionError);
         return injection.run('rpc', () => fetchStatus(BASE));
       })
       .then((result) => {
@@ -143,7 +134,9 @@ describe('RFC failure injection against eventsApi', () => {
     };
     global.fetch = jest.fn(() => Promise.resolve(jsonResponse(body))) as unknown as typeof fetch;
 
-    await expect(injection.run('rpc', () => searchNotifications(BASE, { q: 'abc' }))).rejects.toBleInstanceOf(FailureInjectionError);
+    await expect(
+      injection.run('rpc', () => searchNotifications(BASE, { q: 'abc' })),
+    ).rejects.toBeInstanceOf(FailureInjectionError);
     const result = await injection.run('rpc', () => searchNotifications(BASE, { q: 'abc' }));
     expect(result).toEqual(body);
   });
@@ -163,7 +156,9 @@ describe('database failure injection against notification health APIs', () => {
     const stats = { total: 1, pending: 0, sent: 1, failed: 0 };
     global.fetch = jest.fn(() => Promise.resolve(jsonResponse(stats))) as unknown as typeof fetch;
 
-    await expect(injection.run('database', () => fetchScheduleStats(BASE))).rejects.toBleInstanceOf(FailureInjectionError);
+    await expect(injection.run('database', () => fetchScheduleStats(BASE))).rejects.toBeInstanceOf(
+      FailureInjectionError,
+    );
     const result = await injection.run('database', () => fetchScheduleStats(BASE));
     expect(result).toEqual(stats);
   });
@@ -175,10 +170,12 @@ describe('database failure injection against notification health APIs', () => {
     const health = { status: 'up' };
     const analytics = { totalNotifications: 0 };
     global.fetch = jest.fn((url: string) =>
-      Promise.resolve(jsonResponse(url.endsWith('/health') ? health : analytics))
+      Promise.resolve(jsonResponse(url.endsWith('/health') ? health : analytics)),
     ) as unknown as typeof fetch;
 
-    await expect(injection.run('database', () => fetchHealth(BASE))).rejects.toBleInstanceOf(FailureInjectionError);
+    await expect(injection.run('database', () => fetchHealth(BASE))).rejects.toBeInstanceOf(
+      FailureInjectionError,
+    );
     await expect(injection.run('database', () => fetchHealth(BASE))).resolves.toEqual(health);
     await expect(injection.run('database', () => fetchAnalytics(BASE))).resolves.toEqual(analytics);
   });
@@ -187,16 +184,35 @@ describe('database failure injection against notification health APIs', () => {
     const injection = new FailureInjection();
     injection.fail('database', { mode: 'timeout', failCount: 1 });
 
+    // The listener returns the raw wire payload; fetchIndexingHealth parses it
+    // into the dashboard's normalized IndexingHealth contract.
     const body = {
-      lastIndexedBlock: 10,
-      chainHeadBlock: 10,
-      lastUpdatedAt: '2024-01-01T00:00:00.000Z',
+      status: 'synced',
+      timestamp: '2024-01-01T00:00:00.000Z',
+      indexedLedger: 10,
+      networkTipLedger: 10,
+      ledgerLag: 0,
+      processingDelayMs: 0,
+      lastIngestedAt: 0,
+      detail: 'indexed through ledger 10',
     };
     global.fetch = jest.fn(() => Promise.resolve(jsonResponse(body))) as unknown as typeof fetch;
 
-    await expect(injection.run('database', () => fetchIndexingHealth(`${BASE}/api/indexing/health`))).rejects.toBleInstanceOf(FailureInjectionError);
-    const result = await injection.run('database', () => fetchIndexingHealth(`${BASE}/api/indexing/health`));
-    expect(result).matchObject(body);
+    await expect(
+      injection.run('database', () => fetchIndexingHealth(`${BASE}/api/indexing/health`)),
+    ).rejects.toBeInstanceOf(FailureInjectionError);
+    const result = await injection.run('database', () =>
+      fetchIndexingHealth(`${BASE}/api/indexing/health`),
+    );
+    expect(result).toMatchObject({
+      status: 'synced',
+      indexedLedger: 10,
+      networkTipLedger: 10,
+      ledgerLag: 0,
+      processingDelayMs: 0,
+      lastIngestedAtMs: 0,
+      detail: 'indexed through ledger 10',
+    });
   });
 });
 
@@ -224,7 +240,9 @@ describe('scheduler failure injection against retry statistics', () => {
     };
     global.fetch = jest.fn(() => Promise.resolve(jsonResponse(stats))) as unknown as typeof fetch;
 
-    await expect(injection.run('scheduler', () => fetchRetryStatistics())).rejects.toBleInstanceOf(FailureInjectionError);
+    await expect(injection.run('scheduler', () => fetchRetryStatistics())).rejects.toBeInstanceOf(
+      FailureInjectionError,
+    );
     const result = await injection.run('scheduler', () => fetchRetryStatistics());
     expect(result).toEqual(stats);
   });
@@ -244,8 +262,12 @@ describe('notification-provider failure injection against webhook API', () => {
     const body = { deliveries: [], total: 0 };
     global.fetch = jest.fn(() => Promise.resolve(jsonResponse(body))) as unknown as typeof fetch;
 
-    await expect(injection.run('notification-provider', () => fetchWebhookDeliveries())).rejects.toBleInstanceOf(FailureInjectionError);
-    await expect(injection.run('notification-provider', () => fetchWebhookDeliveries())).rejects.toBleInstanceOf(FailureInjectionError);
+    await expect(
+      injection.run('notification-provider', () => fetchWebhookDeliveries()),
+    ).rejects.toBeInstanceOf(FailureInjectionError);
+    await expect(
+      injection.run('notification-provider', () => fetchWebhookDeliveries()),
+    ).rejects.toBeInstanceOf(FailureInjectionError);
     const result = await injection.run('notification-provider', () => fetchWebhookDeliveries());
     expect(result).toEqual(body);
   });

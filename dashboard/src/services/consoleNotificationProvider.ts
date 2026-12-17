@@ -83,11 +83,7 @@ export class ConsoleNotificationProvider implements NotificationProvider {
     const logLevel = this.getLogLevel(event.type);
 
     // Output to console with styling
-    console[logLevel](
-      `%c${formattedMessage}`,
-      this.getConsoleStyle(logLevel),
-      event
-    );
+    console[logLevel](`%c${formattedMessage}`, this.getConsoleStyle(logLevel), event);
 
     // Also output raw data for inspection
     console.group(`Event Data (${event.eventId.slice(0, 16)}...)`);
@@ -129,9 +125,7 @@ export class ConsoleNotificationProvider implements NotificationProvider {
   /**
    * Determine log level based on event type and status
    */
-  private getLogLevel(
-    type: string
-  ): 'log' | 'info' | 'warn' | 'error' {
+  private getLogLevel(type: string): 'log' | 'info' | 'warn' | 'error' {
     const lowerType = type.toLowerCase();
 
     if (
@@ -164,9 +158,7 @@ export class ConsoleNotificationProvider implements NotificationProvider {
   /**
    * Get console styling based on log level
    */
-  private getConsoleStyle(
-    logLevel: 'log' | 'info' | 'warn' | 'error'
-  ): string {
+  private getConsoleStyle(logLevel: 'log' | 'info' | 'warn' | 'error'): string {
     const styles: Record<string, string> = {
       log: 'color: #0066cc; font-weight: bold; font-size: 12px;',
       info: 'color: #00a86b; font-weight: bold; font-size: 12px;',
@@ -181,8 +173,6 @@ export class ConsoleNotificationProvider implements NotificationProvider {
 /**
  * Create a console notification provider with configuration
  */
-export function createConsoleProvider(
-  config?: { enabled?: boolean }
-): ConsoleNotificationProvider {
+export function createConsoleProvider(config?: { enabled?: boolean }): ConsoleNotificationProvider {
   return new ConsoleNotificationProvider(config?.enabled ?? true);
 }

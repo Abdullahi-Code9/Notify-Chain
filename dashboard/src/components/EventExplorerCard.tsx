@@ -2,6 +2,11 @@ import { memo, useCallback, type KeyboardEvent } from 'react';
 import type { BlockchainEvent } from '../types/event';
 import type { ContractStatus } from '../services/eventsApi';
 import { formatTimestamp } from '../utils/formatTime';
+import { parseToDate } from '../utils/formatTime';
+
+function isValidTimestamp(value: number): boolean {
+  return parseToDate(value) !== null;
+}
 import { getEventKindClass, getEventKindLabel, isKnownEventType } from '../utils/eventTypeMapping';
 import { CopyButton } from './CopyButton';
 
@@ -38,10 +43,6 @@ export const EventExplorerCard = memo(function EventExplorerCard({
   const badgeClass = getEventKindClass(event.type);
   const kindLabel = getEventKindLabel(event.type);
   const isUnknown = !isKnownEventType(event.type);
-
-  const handleCopyClick = useCallback(() => {
-    onCopyContract?.(event.contractAddress);
-  }, [onCopyContract, event.contractAddress]);
 
   const handleKeyDown = useCallback(
     (keyboardEvent: KeyboardEvent<HTMLElement>) => {
@@ -113,9 +114,13 @@ export const EventExplorerCard = memo(function EventExplorerCard({
       </div>
 
       <div className="event-explorer__cell" data-label="Received" role="cell">
-        <time dateTime={new Date(event.receivedAt).toISOString()}>
-          {formatTimestamp(event.receivedAt)}
-        </time>
+        {isValidTimestamp(event.receivedAt) ? (
+          <time dateTime={new Date(event.receivedAt).toISOString()}>
+            {formatTimestamp(event.receivedAt)}
+          </time>
+        ) : (
+          <span>{formatTimestamp(event.receivedAt)}</span>
+        )}
       </div>
 
       <div className="event-explorer__cell" data-label="Ledger" role="cell">

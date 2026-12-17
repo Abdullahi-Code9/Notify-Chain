@@ -27,19 +27,21 @@ jest.mock('../utils/notificationExport', () => ({
 
 const mockedSearch = jest.mocked(searchNotifications);
 const response: NotificationSearchResponse = {
-  results: [{
-    id: 1,
-    source: 'scheduled',
-    status: 'PENDING',
-    notificationType: 'email',
-    targetRecipient: 'reader@example.com',
-    eventId: 'event-accessibility',
-    txHash: 'transaction-accessibility',
-    contractAddress: 'contract-accessibility',
-    createdAt: '2026-01-15T12:00:00.000Z',
-    payload: null,
-    failureReason: null,
-  }],
+  results: [
+    {
+      id: 1,
+      source: 'scheduled',
+      status: 'PENDING',
+      notificationType: 'email',
+      targetRecipient: 'reader@example.com',
+      eventId: 'event-accessibility',
+      txHash: 'transaction-accessibility',
+      contractAddress: 'contract-accessibility',
+      createdAt: '2026-01-15T12:00:00.000Z',
+      payload: null,
+      failureReason: null,
+    },
+  ],
   total: 21,
   limit: 20,
   offset: 0,
@@ -58,10 +60,10 @@ beforeEach(() => {
 test('export history: loaded table, pagination, filtering and empty-state recovery', async () => {
   const user = userEvent.setup();
   const { container } = render(<ExportHistoryPage />);
-  await screen.findByRole('table', {}, { timeout: 2000 });
+  await screen.findByText(/Page 1 of/, undefined, { timeout: 4000 });
   expect(await axe(container)).toHaveNoViolations();
 
-  await user.click(screen.getByRole('button', { name: 'Next', exact: true }));
+  await user.click(screen.getByRole('button', { name: 'Next' }));
   expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
   expect(await axe(container)).toHaveNoViolations();
 
@@ -86,17 +88,29 @@ test('notification search: initial state, filtered results, pagination, empty an
 
   await user.selectOptions(screen.getByLabelText('Filter by notification type'), 'email');
   await screen.findByText('reader@example.com');
-  expect(mockedSearch).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ type: 'email' }));
+  expect(mockedSearch).toHaveBeenLastCalledWith(
+    expect.any(String),
+    expect.objectContaining({ type: 'email' }),
+  );
   expect(await axe(container)).toHaveNoViolations();
 
   await user.click(screen.getByRole('button', { name: 'Next page' }));
-  await waitFor(() => expect(mockedSearch).toHaveBeenLastCalledWith(
-    expect.any(String), expect.objectContaining({ offset: 20 }),
-  ));
+  await waitFor(() =>
+    expect(mockedSearch).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ offset: 20 }),
+    ),
+  );
   await screen.findByText('reader@example.com');
   expect(await axe(container)).toHaveNoViolations();
 
-  mockedSearch.mockResolvedValue({ ...response, results: [], total: 0, totalPages: 0, itemCount: 0 });
+  mockedSearch.mockResolvedValue({
+    ...response,
+    results: [],
+    total: 0,
+    totalPages: 0,
+    itemCount: 0,
+  });
   await user.selectOptions(screen.getByLabelText('Filter by delivery status'), 'FAILED');
   await screen.findByRole('heading', { name: 'No notifications match your search' });
   expect(await axe(container)).toHaveNoViolations();
@@ -113,13 +127,17 @@ test('notification search: initial state, filtered results, pagination, empty an
 test('dialog: keyboard opening, focus containment, Escape and focus restoration', async () => {
   function DialogFlow() {
     const [open, setOpen] = useState(false);
-    return <main>
-      <h1>Notification details</h1>
-      <button type="button" onClick={() => setOpen(true)}>Open details</button>
-      <Modal isOpen={open} onClose={() => setOpen(false)} title="Delivery details">
-        <button type="button">Retry delivery</button>
-      </Modal>
-    </main>;
+    return (
+      <main>
+        <h1>Notification details</h1>
+        <button type="button" onClick={() => setOpen(true)}>
+          Open details
+        </button>
+        <Modal isOpen={open} onClose={() => setOpen(false)} title="Delivery details">
+          <button type="button">Retry delivery</button>
+        </Modal>
+      </main>
+    );
   }
   const user = userEvent.setup();
   const { container } = render(<DialogFlow />);

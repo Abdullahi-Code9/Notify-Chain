@@ -40,7 +40,11 @@ describe('computeEventActivity', () => {
     ];
 
     for (const [range, expectedBuckets] of cases) {
-      const { buckets, bucketMs, windowStartMs, windowEndMs } = computeEventActivity([], range, NOW);
+      const { buckets, bucketMs, windowStartMs, windowEndMs } = computeEventActivity(
+        [],
+        range,
+        NOW,
+      );
 
       expect(buckets).toHaveLength(expectedBuckets);
       expect(windowEndMs - windowStartMs).toBe(getEventActivityWindowMs(range));
@@ -80,7 +84,11 @@ describe('computeEventActivity', () => {
     const events = makeEvents(times);
 
     const summary = computeEventActivity(events, '24h', NOW);
-    const inWindow = filterEventsToActivityWindow(events, summary.windowStartMs, summary.windowEndMs);
+    const inWindow = filterEventsToActivityWindow(
+      events,
+      summary.windowStartMs,
+      summary.windowEndMs,
+    );
 
     const summed = summary.buckets.reduce((sum, bucket) => sum + bucket.count, 0);
 

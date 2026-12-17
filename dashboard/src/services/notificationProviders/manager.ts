@@ -4,6 +4,12 @@
  * Manages registration, discovery, and orchestration of multiple notification providers.
  * Handles failures consistently and provides a unified interface for sending notifications
  * through multiple delivery channels.
+ *
+ * Registration is keyed by provider name: registering a provider whose name is
+ * already present replaces the previous instance, so `getAllProviders()` always
+ * contains at most one provider per name. Sends target every registered
+ * provider and record its result — including `skipped` results for disabled
+ * providers — so operators can observe disabled channels explicitly.
  */
 
 import type {
@@ -21,7 +27,7 @@ export class ProviderManager implements NotificationProviderManager {
   private successHandlers: ProviderSuccessHandler[] = [];
 
   /**
-   * Register a provider
+   * Register a provider, replacing any existing provider with the same name.
    */
   register(provider: NotificationProvider): void {
     const name = provider.getName();
@@ -94,32 +100,31 @@ export class ProviderManager implements NotificationProviderManager {
   }
 
   /**
-   * Send notification through all available providers
+   * Send notification through every registered provider.
+   *
+   * Disabled providers are still targeted and produce an observable `skipped`
+   * result instead of being silently dropped from the result map.
    */
   async sendAll(event: BlockchainEvent): Promise<Map<string, ProviderSendResult>> {
-    const availableProviders = this.getAvailableProviders();
-    return this.send(
-      event,
-      availableProviders.map((p) => p.getName())
-    );
+    return this.send(event, Array.from(this.providers.keys()));
   }
 
   /**
    * Send notification through specific providers
    *
-   * If no provider names are specified, sends through all available providers.
+   * If no provider names are specified, sends through all registered providers.
    * Collects results from all providers and handles failures consistently.
    */
   async send(
     event: BlockchainEvent,
-    providerNames?: string[]
+    providerNames?: string[],
   ): Promise<Map<string, ProviderSendResult>> {
     const results = new Map<string, ProviderSendResult>();
     const targetProviders = providerNames
       ? providerNames
-          .map((name) => this.getProvider(name))
-          .filter((p) => p !== undefined) as NotificationProvider[]
-      : this.getAvailableProviders();
+          .map((name) => this.providers.get(name))
+          .filter((p): p is NotificationProvider => p !== undefined)
+      : this.getAllProviders();
 
     // Send through all providers concurrently
     const sendPromises = targetProviders.map(async (provider) => {
@@ -136,7 +141,9 @@ export class ProviderManager implements NotificationProviderManager {
       } catch (error) {
         const result: ProviderSendResult = {
           status: 'failure',
-          message: `Unexpected error sending notification: ${error instanceof Error ? error.message : String(error)}`,
+          message: `Unexpected error sending notification: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
           error: {
             code: 'UNEXPECTED_ERROR',
             message: error instanceof Error ? error.message : String(error),
@@ -157,13 +164,14 @@ export class ProviderManager implements NotificationProviderManager {
    */
   private async sendWithTimeout(
     provider: NotificationProvider,
-    event: BlockchainEvent
+    event: BlockchainEvent,
   ): Promise<ProviderSendResult> {
     const config = provider.getConfig();
-    const timeoutMs = config.timeoutMs ?? 30000; // 30s default
+    const timeoutMs = typeof config.timeoutMs === 'number' ? config.timeoutMs : 30_000;
 
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const timeoutPromise = new Promise<ProviderSendResult>((resolve) => {
-      setTimeout(() => {
+      timeoutId = setTimeout(() => {
         resolve({
           status: 'failure',
           message: `Provider "${provider.getName()}" timed out after ${timeoutMs}ms`,
@@ -175,7 +183,13 @@ export class ProviderManager implements NotificationProviderManager {
       }, timeoutMs);
     });
 
-    return Promise.race([provider.send(event), timeoutPromise]);
+    try {
+      return await Promise.race([provider.send(event), timeoutPromise]);
+    } finally {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
+    }
   }
 
   /**
@@ -184,16 +198,13 @@ export class ProviderManager implements NotificationProviderManager {
   private async callSuccessHandlers(
     provider: NotificationProvider,
     event: BlockchainEvent,
-    result: ProviderSendResult
+    result: ProviderSendResult,
   ): Promise<void> {
     for (const handler of this.successHandlers) {
       try {
         await handler(provider, event, result);
       } catch (error) {
-        console.error(
-          `Error in success handler for provider "${provider.getName()}":`,
-          error
-        );
+        console.error(`Error in success handler for provider "${provider.getName()}":`, error);
       }
     }
   }
@@ -204,16 +215,13 @@ export class ProviderManager implements NotificationProviderManager {
   private async callFailureHandlers(
     provider: NotificationProvider,
     event: BlockchainEvent,
-    result: ProviderSendResult
+    result: ProviderSendResult,
   ): Promise<void> {
     for (const handler of this.failureHandlers) {
       try {
         await handler(provider, event, result);
       } catch (error) {
-        console.error(
-          `Error in failure handler for provider "${provider.getName()}":`,
-          error
-        );
+        console.error(`Error in failure handler for provider "${provider.getName()}":`, error);
       }
     }
   }

@@ -6,12 +6,7 @@
  */
 
 import { ProviderManager } from '../manager';
-import { ConsoleProvider } from '../consoleProvider';
-import type {
-  NotificationProvider,
-  ProviderSendResult,
-  ProviderConfig,
-} from '../types';
+import type { NotificationProvider, ProviderSendResult, ProviderConfig } from '../types';
 import type { BlockchainEvent } from '../../../types/event';
 
 // Mock provider for testing
@@ -25,7 +20,7 @@ class MockProvider implements NotificationProvider {
     name: string,
     config: Partial<ProviderConfig> = {},
     shouldFail: boolean = false,
-    delay: number = 0
+    delay: number = 0,
   ) {
     this.name = name;
     this.config = { enabled: true, ...config };
@@ -50,6 +45,13 @@ class MockProvider implements NotificationProvider {
   }
 
   async send(event: BlockchainEvent): Promise<ProviderSendResult> {
+    if (!this.isAvailable()) {
+      return {
+        status: 'skipped',
+        message: `${this.name} is disabled`,
+      };
+    }
+
     if (this.delay > 0) {
       await new Promise((resolve) => setTimeout(resolve, this.delay));
     }
@@ -159,8 +161,8 @@ describe('ProviderManager', () => {
 
     it('should call dispose on provider when unregistering', async () => {
       const provider = new MockProvider('WithDispose');
-      const disposeSpy = jest.spyOn(provider, 'dispose');
-      (provider as any).dispose = disposeSpy;
+      const disposeSpy = jest.fn();
+      Object.assign(provider, { dispose: disposeSpy });
 
       manager.register(provider);
       await manager.unregister('WithDispose');
@@ -193,9 +195,10 @@ describe('ProviderManager', () => {
 
       const results = await manager.sendAll(mockEvent);
 
-      expect(results.size).toBe(1);
-      expect(results.get('Enabled')).toBeDefined();
-      expect(results.get('Disabled')).toBeUndefined();
+      // Disabled providers stay observable through an explicit skipped result.
+      expect(results.size).toBe(2);
+      expect(results.get('Enabled')?.status).toBe('success');
+      expect(results.get('Disabled')?.status).toBe('skipped');
     });
 
     it('should send through specific providers only', async () => {
@@ -241,8 +244,9 @@ describe('ProviderManager', () => {
     });
 
     it('should return concurrent results', async () => {
-      const providers = Array.from({ length: 5 }, (_, i) =>
-        new MockProvider(`Provider${i}`, {}, false, 50)
+      const providers = Array.from(
+        { length: 5 },
+        (_, i) => new MockProvider(`Provider${i}`, {}, false, 50),
       );
 
       providers.forEach((p) => manager.register(p));
@@ -272,7 +276,7 @@ describe('ProviderManager', () => {
         mockEvent,
         expect.objectContaining({
           status: 'failure',
-        })
+        }),
       );
     });
 
@@ -290,7 +294,7 @@ describe('ProviderManager', () => {
         mockEvent,
         expect.objectContaining({
           status: 'success',
-        })
+        }),
       );
     });
 

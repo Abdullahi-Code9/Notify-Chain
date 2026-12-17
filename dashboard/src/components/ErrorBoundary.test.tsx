@@ -15,7 +15,7 @@
  */
 
 import { render, screen, fireEvent } from '@testing-library/react';
-import { Component, type ErrorInfo } from 'react';
+import type { ErrorInfo } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -118,17 +118,18 @@ describe('custom fallback', () => {
 
 describe('retry button', () => {
   it('resets the boundary and re-renders children when retry is clicked', () => {
-    // Use a counter to make the component healthy on the second render
-    let renderCount = 0;
+    // The child fails until the boundary has actually caught an error: React
+    // internally retries failed concurrent renders, so a plain render-count
+    // guard would recover before the boundary ever engages.
+    let boundaryCaughtError = false;
 
     function Flaky() {
-      renderCount++;
-      if (renderCount === 1) throw new Error('First render fails');
+      if (!boundaryCaughtError) throw new Error('First render fails');
       return <p data-testid="recovered">Recovered</p>;
     }
 
     render(
-      <ErrorBoundary>
+      <ErrorBoundary onError={() => (boundaryCaughtError = true)}>
         <Flaky />
       </ErrorBoundary>,
     );
@@ -162,7 +163,9 @@ describe('onError callback', () => {
   });
 
   it('does not crash if onError throws', () => {
-    const onError = jest.fn(() => { throw new Error('Callback error'); });
+    const onError = jest.fn(() => {
+      throw new Error('Callback error');
+    });
 
     expect(() => {
       render(

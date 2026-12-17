@@ -28,11 +28,7 @@ interface JsonRpcResponse {
   error?: { code: number; message: string };
 }
 
-async function rpcCall(
-  url: string,
-  method: string,
-  timeoutMs: number,
-): Promise<JsonRpcResponse> {
+async function rpcCall(url: string, method: string, timeoutMs: number): Promise<JsonRpcResponse> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -99,9 +95,7 @@ async function benchmarkEndpoint(
     }
 
     const blockHeight =
-      typeof ledgerRes.result?.sequence === 'number'
-        ? ledgerRes.result.sequence
-        : null;
+      typeof ledgerRes.result?.sequence === 'number' ? ledgerRes.result.sequence : null;
 
     return {
       ...base,
@@ -111,10 +105,8 @@ async function benchmarkEndpoint(
       rank: 0,
     };
   } catch (err: unknown) {
-    const isAbort =
-      err instanceof DOMException && err.name === 'AbortError';
-    const message =
-      err instanceof Error ? err.message : 'Unknown error';
+    const isAbort = err instanceof DOMException && err.name === 'AbortError';
+    const message = err instanceof Error ? err.message : 'Unknown error';
 
     return {
       ...base,
@@ -137,10 +129,7 @@ function rankResults(results: BenchmarkResult[]): BenchmarkResult[] {
   const ranked: BenchmarkResult[] = [];
   let currentRank = 1;
   for (let i = 0; i < successful.length; i++) {
-    if (
-      i > 0 &&
-      successful[i].latencyMs === successful[i - 1].latencyMs
-    ) {
+    if (i > 0 && successful[i].latencyMs === successful[i - 1].latencyMs) {
       ranked.push({ ...successful[i], rank: ranked[ranked.length - 1].rank });
     } else {
       ranked.push({ ...successful[i], rank: currentRank });
@@ -159,8 +148,6 @@ export async function runBenchmark(
   endpoints: RpcEndpoint[],
   timeoutMs: number = RPC_TIMEOUT_MS,
 ): Promise<BenchmarkResult[]> {
-  const raw = await Promise.all(
-    endpoints.map((ep) => benchmarkEndpoint(ep, timeoutMs)),
-  );
+  const raw = await Promise.all(endpoints.map((ep) => benchmarkEndpoint(ep, timeoutMs)));
   return rankResults(raw);
 }

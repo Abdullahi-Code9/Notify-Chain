@@ -77,7 +77,7 @@ export class FailureInjection {
   }
 
   /** Register a failure rule for a component. */
-  fail(component: FailureComponent, rule: FailureRule): void {
+  fail(component: FailureComponent, rule: Omit<FailureRule, 'component'>): void {
     this.rules.set(component, { ...rule, component });
     this.attempts.set(component, 0);
   }
@@ -92,7 +92,7 @@ export class FailureInjection {
   reset(): void {
     this.rules.clear();
     this.attempts.clear();
-    this.history = [];
+    this.history.length = 0;
   }
 
   /** Whether a component is currently configured to fail. */
@@ -120,13 +120,10 @@ export class FailureInjection {
    * FailureInjectionError. Once the configured failCount is reached,
    * the action is invoked for real and resolves with its result.
    */
-  async run<T>(
-    component: FailureComponent,
-    action: () => Promise<T> | T
-  ): Promise<T> {
+  async run<T>(component: FailureComponent, action: () => Promise<T> | T): Promise<T> {
     const rule = this.rules.get(component);
     const attempt = (this.attempts.get(component) ?? 0) + 1;
-    this.attempts.set(component, attemp);
+    this.attempts.set(component, attempt);
 
     const willFail = Boolean(rule && attempt <= rule.failCount);
     this.history.push({
@@ -154,7 +151,7 @@ export class FailureInjection {
   async runWithRetry<T>(
     component: FailureComponent,
     action: () => Promise<T> | T,
-    maxAttempts = 10
+    maxAttempts = 10,
   ): Promise<{ result: T; attempts: number }> {
     let lastError: unknown;
     for (let i = 0; i < maxAttempts; i++) {

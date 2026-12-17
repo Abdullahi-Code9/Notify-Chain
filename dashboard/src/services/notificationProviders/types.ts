@@ -11,12 +11,7 @@ import type { BlockchainEvent } from '../../types/event';
 /**
  * Provider status codes
  */
-export enum ProviderStatus {
-  Success = 'success',
-  Failure = 'failure',
-  Retry = 'retry',
-  Skipped = 'skipped',
-}
+export type ProviderStatus = 'success' | 'failure' | 'retry' | 'skipped';
 
 /**
  * Result of a provider send operation
@@ -184,10 +179,7 @@ export interface NotificationProviderManager {
   /**
    * Send notification through specific providers
    */
-  send(
-    event: BlockchainEvent,
-    providerNames?: string[]
-  ): Promise<Map<string, ProviderSendResult>>;
+  send(event: BlockchainEvent, providerNames?: string[]): Promise<Map<string, ProviderSendResult>>;
 }
 
 /**
@@ -196,7 +188,7 @@ export interface NotificationProviderManager {
 export type ProviderFailureHandler = (
   provider: NotificationProvider,
   event: BlockchainEvent,
-  result: ProviderSendResult
+  result: ProviderSendResult,
 ) => Promise<void> | void;
 
 /**
@@ -205,5 +197,5 @@ export type ProviderFailureHandler = (
 export type ProviderSuccessHandler = (
   provider: NotificationProvider,
   event: BlockchainEvent,
-  result: ProviderSendResult
+  result: ProviderSendResult,
 ) => Promise<void> | void;

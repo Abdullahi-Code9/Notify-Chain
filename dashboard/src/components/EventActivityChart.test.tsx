@@ -31,7 +31,9 @@ function bucketsWithCounts(counts: number[]): EventActivityBucket[] {
 
 describe('EventActivityChart', () => {
   it('shows the reconciled total in the summary', () => {
-    render(<EventActivityChart buckets={bucketsWithCounts([2, 3, 5])} rangeLabel="the last 6 hours" />);
+    render(
+      <EventActivityChart buckets={bucketsWithCounts([2, 3, 5])} rangeLabel="the last 6 hours" />,
+    );
 
     expect(screen.getByText(/events in the last 6 hours/)).toBeInTheDocument();
     expect(screen.getByText('10')).toBeInTheDocument();
@@ -64,12 +66,14 @@ describe('EventActivityChart', () => {
   });
 
   it('renders a loading skeleton instead of bars', () => {
-    const { container } = render(<EventActivityChart buckets={bucketsWithCounts([1, 2])} isLoading />);
+    const { container } = render(
+      <EventActivityChart buckets={bucketsWithCounts([1, 2])} isLoading />,
+    );
 
     expect(container.querySelectorAll('.event-activity-chart__bar')).toHaveLength(0);
-    expect(container.querySelectorAll('.event-activity-chart__skeleton-bar').length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      container.querySelectorAll('.event-activity-chart__skeleton-bar').length,
+    ).toBeGreaterThan(0);
   });
 
   it('has no accessibility violations', async () => {

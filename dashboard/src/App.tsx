@@ -1,4 +1,3 @@
-
 import { useState, useRef, useCallback, useEffect, type KeyboardEvent } from 'react';
 
 import { EventExplorerPage } from './pages/EventExplorerPage';
@@ -74,52 +73,43 @@ export function App() {
   });
 
   // Keyboard navigation inside the tab list
-  const handleTabKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>) => {
-      const tabs = Array.from(
-        tabListRef.current?.querySelectorAll<HTMLButtonElement>(
-          '[role="tab"]',
-        ) ?? [],
-      );
+  const handleTabKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+    const tabs = Array.from(
+      tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [],
+    );
 
-      if (tabs.length === 0) return;
+    if (tabs.length === 0) return;
 
-      const current = tabs.findIndex(
-        (element) => element === document.activeElement,
-      );
+    const current = tabs.findIndex((element) => element === document.activeElement);
 
-      if (current === -1) return;
+    if (current === -1) return;
 
-      let next = current;
+    let next = current;
 
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        next = (current + 1) % tabs.length;
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        next = (current - 1 + tabs.length) % tabs.length;
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        next = 0;
-      } else if (e.key === 'End') {
-        e.preventDefault();
-        next = tabs.length - 1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      next = (current + 1) % tabs.length;
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      next = (current - 1 + tabs.length) % tabs.length;
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      next = 0;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      next = tabs.length - 1;
+    }
+
+    if (next !== current) {
+      tabs[next]?.focus();
+
+      const navItem = NAV_ITEMS.find((item) => item.id === tabs[next]?.id.replace('tab-', ''));
+
+      if (navItem) {
+        setTab(navItem.id);
       }
-
-      if (next !== current) {
-        tabs[next]?.focus();
-
-        const navItem = NAV_ITEMS.find(
-          (item) => item.id === tabs[next]?.id.replace('tab-', ''),
-        );
-
-        if (navItem) {
-          setTab(navItem.id);
-        }
-      }
-    },
-    [],
-  );
+    }
+  }, []);
 
   const handleDrawerOpen = useCallback(() => {
     setDrawerOpen(true);
@@ -166,10 +156,7 @@ export function App() {
         Skip to main content
       </a>
 
-      <KeyboardShortcutsHelp
-        isOpen={helpOpen}
-        onClose={handleCloseHelp}
-      />
+      <KeyboardShortcutsHelp isOpen={helpOpen} onClose={handleCloseHelp} />
 
       <DashboardLayout
         activeTab={tab}
@@ -183,10 +170,7 @@ export function App() {
         themeBar={
           <>
             <SyncStatus />
-            <ThemeToggle
-              theme={theme}
-              onToggle={toggleTheme}
-            />
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
           </>
         }
       >
@@ -313,7 +297,7 @@ function renderPanel(tab: Tab, events: any[]) {
       const hash = window.location.hash.slice(1);
       const params = new URLSearchParams(hash.split('?')[1] || '');
       const contractAddress = params.get('address');
-      
+
       if (!contractAddress) {
         return (
           <ErrorBoundary section="Contract Details">

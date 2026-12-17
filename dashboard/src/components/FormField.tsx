@@ -1,4 +1,9 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from 'react';
 
 export interface FormFieldErrorProps {
   id: string;
@@ -122,7 +127,14 @@ export type FormSelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   hint?: string;
 };
 
-export function FormSelect({ fieldId, error, hint, className, children, ...rest }: FormSelectProps) {
+export function FormSelect({
+  fieldId,
+  error,
+  hint,
+  className,
+  children,
+  ...rest
+}: FormSelectProps) {
   const a11y = getFormFieldA11yProps(fieldId, error, hint);
   return (
     <select

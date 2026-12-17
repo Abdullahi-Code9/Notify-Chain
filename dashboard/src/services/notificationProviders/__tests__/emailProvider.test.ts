@@ -43,7 +43,7 @@ describe('EmailProvider', () => {
             apiUrl: 'https://api.example.com',
             fromAddress: 'test@example.com',
             toAddresses: ['user@example.com'],
-          })
+          }),
       ).toThrow();
     });
 
@@ -56,7 +56,7 @@ describe('EmailProvider', () => {
             apiUrl: 'https://api.example.com',
             fromAddress: '',
             toAddresses: [],
-          })
+          }),
       ).toThrow();
     });
   });
@@ -150,7 +150,7 @@ describe('EmailProvider', () => {
       const result = await provider.send(mockEvent);
 
       expect(result.status).toBe('skipped');
-      expect((global.fetch as jest.Mock)).not.toHaveBeenCalled();
+      expect(global.fetch as jest.Mock).not.toHaveBeenCalled();
     });
   });
 
@@ -181,7 +181,7 @@ describe('EmailProvider', () => {
     it('should handle empty batch', async () => {
       const results = await provider.sendBatch([]);
       expect(results).toHaveLength(0);
-      expect((global.fetch as jest.Mock)).not.toHaveBeenCalled();
+      expect(global.fetch as jest.Mock).not.toHaveBeenCalled();
     });
 
     it('should include all events in digest', async () => {
@@ -318,7 +318,7 @@ describe('EmailProvider', () => {
     it('should handle request timeouts', async () => {
       (global.fetch as jest.Mock).mockImplementationOnce(() => {
         const error = new Error('The operation was aborted');
-        (error as any).name = 'AbortError';
+        Object.assign(error, { name: 'AbortError' });
         return Promise.reject(error);
       });
 

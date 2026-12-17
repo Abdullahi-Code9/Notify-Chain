@@ -1,6 +1,8 @@
 import { memo, type KeyboardEvent } from 'react';
 import type { BlockchainEvent } from '../types/event';
 import { formatRelativeTimestamp, formatTimestamp } from '../utils/formatTime';
+import { formatPayloadPreview } from '../utils/payloadViewer';
+import { getEventBadgeClass, isKnownEventType } from '../utils/eventTypeMapping';
 import { CopyButton } from './CopyButton';
 
 export type EventCardVariant = 'compact' | 'expanded';
@@ -16,8 +18,6 @@ function shortenAddress(address: string): string {
   if (address.length <= 12) return address;
   return `${address.slice(0, 6)}...${address.slice(-4)}`;
 }
-
-import { getEventBadgeClass } from '../utils/eventTypeMapping';
 
 function SkeletonLine({ width = '100%', height = '14px' }: { width?: string; height?: string }) {
   return <span className="event-card__skeleton" style={{ width, height }} aria-hidden="true" />;
@@ -93,15 +93,30 @@ function IdValue({ value, label }: { value: string; label: string }) {
   );
 }
 
-function CompactCard({ event, onClick }: { event: BlockchainEvent; onClick?: (e: BlockchainEvent) => void }) {
+/** Always-string payload rendering so object-shaped values stay inspectable (#612). */
+function payloadPreviewText(value: unknown): string {
+  return formatPayloadPreview(value).preview;
+}
+
+function CompactCard({
+  event,
+  onClick,
+}: {
+  event: BlockchainEvent;
+  onClick?: (e: BlockchainEvent) => void;
+}) {
   const displayName = event.eventName ?? event.type;
-  const badgeClass = getEventBadgeClass(event.eventName);
+  // Badge presentation keys off the event name; a null name intentionally
+  // falls back to the neutral default badge (#504).
+  const badgeClass = getEventBadgeClass(event.eventName ?? null);
+  const isKnown = isKnownEventType(event.eventName ?? event.type);
   const Wrapper = onClick ? 'div' : 'article';
 
   return (
     <Wrapper
       className={`event-card event-card--compact${onClick ? ' event-card--clickable' : ''}`}
       data-event-id={event.eventId}
+      data-event-type-known={isKnown ? 'true' : 'false'}
       onClick={onClick ? () => onClick(event) : undefined}
       role={onClick ? 'group' : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -121,10 +136,8 @@ function CompactCard({ event, onClick }: { event: BlockchainEvent; onClick?: (e:
         </span>
       </div>
       <div className="event-card__details">
-        <span>Value: {event.value}</span>
-        {event.txHash && <span title={event.txHash}>Tx: {shortenAddress(event.txHash)}</span>}
-        <span className="event-card__value-preview" title={event.value}>
-          Value: {event.value}
+        <span className="event-card__value-preview" title={payloadPreviewText(event.value)}>
+          Value: {payloadPreviewText(event.value)}
         </span>
         {event.txHash && (
           <span title={event.txHash}>
@@ -145,13 +158,16 @@ function ExpandedCard({
   onClick?: (e: BlockchainEvent) => void;
 }) {
   const displayName = event.eventName ?? event.type;
-  const badgeClass = getEventBadgeClass(event.eventName);
+  const badgeClass = getEventBadgeClass(event.eventName ?? null);
+  const isKnown = isKnownEventType(event.eventName ?? event.type);
   const Wrapper = onClick ? 'div' : 'article';
+  const topics = Array.isArray(event.topic) ? event.topic : [];
 
   return (
     <Wrapper
       className={`event-card event-card--expanded${onClick ? ' event-card--clickable' : ''}`}
       data-event-id={event.eventId}
+      data-event-type-known={isKnown ? 'true' : 'false'}
       onClick={onClick ? () => onClick(event) : undefined}
       role={onClick ? 'group' : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -163,6 +179,12 @@ function ExpandedCard({
         <span className={`event-card__badge ${badgeClass}`}>{event.type}</span>
       </div>
 
+      {!isKnown && (
+        <p className="event-card__unknown-note">
+          Unrecognized event type: {displayName}. Raw payload remains inspectable below.
+        </p>
+      )}
+
       <div className="event-card__body">
         <dl className="event-card__fields">
           <div className="event-card__field">
@@ -173,11 +195,11 @@ function ExpandedCard({
           {event.txHash && (
             <div className="event-card__field">
               <dt>Tx Hash</dt>
-              <dd title={event.txHash}>
-                {event.txHash}
+              <dd className="event-card__id-value" title={event.txHash}>
+                <span className="event-card__id-text">{shortenAddress(event.txHash)}</span>
                 <CopyButton value={event.txHash} label="transaction hash" size="xs" />
+                <CopyButton value={event.txHash} label="tx hash" size="xs" />
               </dd>
-              <IdValue value={event.txHash} label="tx hash" />
             </div>
           )}
 
@@ -188,17 +210,19 @@ function ExpandedCard({
 
           <div className="event-card__field">
             <dt>Value</dt>
-            <dd className="event-card__payload">{event.value}</dd>
+            <dd className="event-card__payload" title={payloadPreviewText(event.value)}>
+              {payloadPreviewText(event.value)}
+            </dd>
           </div>
 
-          {event.topic.length > 0 && (
+          {topics.length > 0 && (
             <div className="event-card__field">
               <dt>Topics</dt>
               <dd>
                 <ul className="event-card__topics">
-                  {event.topic.map((t, i) => (
+                  {topics.map((t, i) => (
                     <li key={i} className="event-card__topic-item">
-                      {t}
+                      {String(t)}
                     </li>
                   ))}
                 </ul>

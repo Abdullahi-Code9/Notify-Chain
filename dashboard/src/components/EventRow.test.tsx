@@ -43,7 +43,7 @@ describe('EventRow notification ID copy action', () => {
   it('copies the full transaction hash and shows success feedback', async () => {
     render(<EventRow event={mockEvent} />);
 
-    expect(screen.getByTitle(mockEvent.txHash)).toBeInTheDocument();
+    expect(screen.getByTitle(mockEvent.txHash!)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /copy transaction hash/i }));
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(mockEvent.txHash);

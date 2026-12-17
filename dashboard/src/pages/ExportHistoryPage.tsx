@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  generateMockExports,
-  type NotificationExport,
-} from '../utils/exportData';
+import { generateMockExports, type NotificationExport } from '../utils/exportData';
 import { ExportHistoryTable } from '../components/ExportHistoryTable';
 import { ExportHistorySkeleton } from '../components/ExportHistorySkeleton';
 import { PaginationControls } from '../components/PaginationControls';
@@ -13,12 +10,8 @@ const PAGE_SIZE_OPTIONS = [5, 10, 25];
 const DEFAULT_LIMIT = 5;
 const SKELETON_DELAY_MS = 800;
 
-function buildExportBlob(
-  item: NotificationExport,
-): { blob: Blob; filename: string } {
-  const safeName = item.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_');
+function buildExportBlob(item: NotificationExport): { blob: Blob; filename: string } {
+  const safeName = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
 
   const filename = `${safeName}_${item.id}`;
 
@@ -32,15 +25,9 @@ function buildExportBlob(
         record_count: item.recordCount,
         records: Array.from({ length: 5 }, (_, i) => ({
           id: `notif-${2000 + i}`,
-          contract:
-            'CCEMX6Q5V5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5',
-          event_name:
-            i % 2 === 0
-              ? 'NotificationScheduled'
-              : 'NotificationExpired',
-          timestamp: new Date(
-            item.createdAt - i * 15 * 60 * 1000,
-          ).toISOString(),
+          contract: 'CCEMX6Q5V5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5',
+          event_name: i % 2 === 0 ? 'NotificationScheduled' : 'NotificationExpired',
+          timestamp: new Date(item.createdAt - i * 15 * 60 * 1000).toISOString(),
           status: 'Delivered',
         })),
       },
@@ -61,19 +48,11 @@ function buildExportBlob(
       { length: 5 },
       (_, i) =>
         `notif-${2000 + i},CCEMX6Q5V5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5F5,` +
-        `${
-          i % 2 === 0
-            ? 'NotificationScheduled'
-            : 'NotificationExpired'
-        },` +
-        `${new Date(
-          item.createdAt - i * 15 * 60 * 1000,
-        ).toISOString()},Delivered`,
+        `${i % 2 === 0 ? 'NotificationScheduled' : 'NotificationExpired'},` +
+        `${new Date(item.createdAt - i * 15 * 60 * 1000).toISOString()},Delivered`,
     );
 
-    const content =
-      'ID,Contract Address,Event Name,Timestamp,Status\n' +
-      rows.join('\n');
+    const content = 'ID,Contract Address,Event Name,Timestamp,Status\n' + rows.join('\n');
 
     return {
       blob: new Blob([content], {
@@ -83,9 +62,7 @@ function buildExportBlob(
     };
   }
 
-  const createdFormatted = new Date(
-    item.createdAt,
-  ).toLocaleString('en-US', {
+  const createdFormatted = new Date(item.createdAt).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -113,10 +90,7 @@ function buildExportBlob(
   };
 }
 
-function triggerDownload(
-  blob: Blob,
-  filename: string,
-): void {
+function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
 
@@ -131,15 +105,12 @@ function triggerDownload(
 }
 
 export function ExportHistoryPage() {
-  const [exports, setExports] = useState<
-    NotificationExport[]
-  >([]);
+  const [exports, setExports] = useState<NotificationExport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const [limit, setLimit] =
-    useState<number>(DEFAULT_LIMIT);
+  const [limit, setLimit] = useState<number>(DEFAULT_LIMIT);
 
   useEffect(() => {
     setIsLoading(true);
@@ -162,9 +133,7 @@ export function ExportHistoryPage() {
         item.format.toLowerCase().includes(q);
 
       const matchesStatus =
-        statusFilter === 'all' ||
-        item.status.toLowerCase() ===
-          statusFilter.toLowerCase();
+        statusFilter === 'all' || item.status.toLowerCase() === statusFilter.toLowerCase();
 
       return matchesSearch && matchesStatus;
     });
@@ -176,10 +145,7 @@ export function ExportHistoryPage() {
 
   const totalCount = filteredExports.length;
 
-  const pageCount = Math.max(
-    1,
-    Math.ceil(totalCount / limit),
-  );
+  const pageCount = Math.max(1, Math.ceil(totalCount / limit));
 
   useEffect(() => {
     if (page > pageCount) {
@@ -190,50 +156,36 @@ export function ExportHistoryPage() {
   const displayedExports = useMemo(() => {
     const start = (page - 1) * limit;
 
-    return filteredExports.slice(
-      start,
-      start + limit,
-    );
+    return filteredExports.slice(start, start + limit);
   }, [filteredExports, page, limit]);
 
-  const handleLimitChange = useCallback(
-    (newLimit: number) => {
-      setLimit(newLimit);
-      setPage(1);
-    },
-    [],
-  );
+  const handleLimitChange = useCallback((newLimit: number) => {
+    setLimit(newLimit);
+    setPage(1);
+  }, []);
 
-  const handleDownload = useCallback(
-    (item: NotificationExport) => {
-      if (item.status !== 'Completed') {
-        return;
-      }
+  const handleDownload = useCallback((item: NotificationExport) => {
+    if (item.status !== 'Completed') {
+      return;
+    }
 
-      const { blob, filename } =
-        buildExportBlob(item);
+    const { blob, filename } = buildExportBlob(item);
 
-      triggerDownload(blob, filename);
-    },
-    [],
-  );
+    triggerDownload(blob, filename);
+  }, []);
 
-  const hasActiveFilters =
-    search || statusFilter !== 'all';
+  const hasActiveFilters = search || statusFilter !== 'all';
 
   return (
     <main className="export-history-page">
       <header className="export-history__header">
         <div>
-          <p className="export-history__eyebrow">
-            Export Center
-          </p>
+          <p className="export-history__eyebrow">Export Center</p>
 
           <h1>Notification Export History</h1>
 
           <p className="export-history__lead">
-            Manage, filter, and download your previously
-            generated notification and smart contract
+            Manage, filter, and download your previously generated notification and smart contract
             event export records.
           </p>
         </div>
@@ -241,14 +193,9 @@ export function ExportHistoryPage() {
         <WalletConnectButton />
       </header>
 
-      <section
-        className="export-filters"
-        aria-label="Export history filters"
-      >
+      <section className="export-filters" aria-label="Export history filters">
         <div className="event-filters__group">
-          <label htmlFor="export-search">
-            Search Exports
-          </label>
+          <label htmlFor="export-search">Search Exports</label>
 
           <input
             id="export-search"
@@ -260,50 +207,31 @@ export function ExportHistoryPage() {
         </div>
 
         <div className="event-filters__group">
-          <label htmlFor="export-status-filter">
-            Status
-          </label>
+          <label htmlFor="export-status-filter">Status</label>
 
           <select
             id="export-status-filter"
             value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value)
-            }
+            onChange={(e) => setStatusFilter(e.target.value)}
           >
             <option value="all">All Statuses</option>
             <option value="completed">Completed</option>
-            <option value="processing">
-              Processing
-            </option>
+            <option value="processing">Processing</option>
             <option value="failed">Failed</option>
           </select>
         </div>
 
-        <p
-          className="event-filters__count"
-          aria-live="polite"
-          aria-atomic="true"
-        >
+        <p className="event-filters__count" aria-live="polite" aria-atomic="true">
           {isLoading
             ? '—'
-            : `${totalCount.toLocaleString()} ${
-                totalCount === 1
-                  ? 'record'
-                  : 'records'
-              }`}
+            : `${totalCount.toLocaleString()} ${totalCount === 1 ? 'record' : 'records'}`}
         </p>
       </section>
 
-      {isLoading && (
-        <ExportHistorySkeleton rows={5} />
-      )}
+      {isLoading && <ExportHistorySkeleton rows={5} />}
 
       {!isLoading && displayedExports.length > 0 && (
-        <ExportHistoryTable
-          exports={displayedExports}
-          onDownload={handleDownload}
-        />
+        <ExportHistoryTable exports={displayedExports} onDownload={handleDownload} />
       )}
 
       {!isLoading && displayedExports.length === 0 && (

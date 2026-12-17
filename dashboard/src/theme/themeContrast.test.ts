@@ -47,7 +47,13 @@ describe('dashboard theme contrast', () => {
   it.each(themes)('$name text tokens meet WCAG AA against the page background', ({ selector }) => {
     const rules = block(css, selector);
     const background = decl(rules, 'background');
-    for (const token of ['color', '--text-muted', '--text-accent', '--text-danger', '--hm-text-tertiary']) {
+    for (const token of [
+      'color',
+      '--text-muted',
+      '--text-accent',
+      '--text-danger',
+      '--hm-text-tertiary',
+    ]) {
       const foreground = decl(rules, token);
       expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
     }

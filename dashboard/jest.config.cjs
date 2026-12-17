@@ -12,12 +12,17 @@ module.exports = {
     '<rootDir>/src/test/**',
   ],
   coverageDirectory: '<rootDir>/coverage',
+  testPathIgnorePatterns: [
+    '<rootDir>/node_modules/',
+    '<rootDir>/tests/',
+    '<rootDir>/reports/',
+  ],
   coverageReporters: ['text', 'lcov', 'json-summary'],
   moduleNameMapper: {
     '^@creit\\.tech/stellar-wallets-kit/modules/utils$':
       '<rootDir>/src/test/stellarWalletsKitModulesMock.ts',
     '^@creit\\.tech/stellar-wallets-kit$':
-      '<rootDir>/src/test/stellaeWalletsKitMock.ts',
+      '<rootDir>/src/test/stellarWalletsKitMock.ts',
     '^.*\\/config/stellarNetwork$': '<rootDir>/src/test/stellarNetworkMock.ts',
     '^.*\\/config/eventsApiUrl$': '<rootDir>/src/test/eventsApiUrlMock.ts',
     '^(\\.{1,2}/.*)\\.js$': '$1',

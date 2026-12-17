@@ -1,6 +1,6 @@
 /**
  * Error Types for Dashboard API Error Handling
- * 
+ *
  * This module provides typed error classes to distinguish between different
  * types of failures in API requests:
  * - Network failures (connection issues, DNS failures)
@@ -35,7 +35,7 @@ export abstract class ApiError extends Error {
     this.name = this.constructor.name;
     this.timestamp = Date.now();
     this.url = url;
-    
+
     // Maintains proper stack trace for where our error was thrown (only available on V8)
     if (Error.captureStackTrace) {
       Error.captureStackTrace(this, this.constructor);
@@ -55,7 +55,11 @@ export abstract class ApiError extends Error {
 export class NetworkError extends ApiError {
   public readonly isRetryable = true;
 
-  constructor(message: string, url?: string, public readonly cause?: Error) {
+  constructor(
+    message: string,
+    url?: string,
+    public readonly cause?: Error,
+  ) {
     super(message, url);
   }
 
@@ -75,7 +79,7 @@ export class ServerError extends ApiError {
     message: string,
     public readonly statusCode: number,
     public readonly statusText: string,
-    url?: string
+    url?: string,
   ) {
     super(message, url);
   }
@@ -96,7 +100,7 @@ export class ClientError extends ApiError {
     message: string,
     public readonly statusCode: number,
     public readonly statusText: string,
-    url?: string
+    url?: string,
   ) {
     super(message, url);
   }
@@ -128,7 +132,7 @@ export class TimeoutError extends ApiError {
   constructor(
     message: string,
     public readonly timeoutMs: number,
-    url?: string
+    url?: string,
   ) {
     super(message, url);
   }
@@ -148,7 +152,7 @@ export class ValidationError extends ApiError {
   constructor(
     message: string,
     url?: string,
-    public readonly validationDetails?: unknown
+    public readonly validationDetails?: unknown,
   ) {
     super(message, url);
   }
@@ -179,11 +183,11 @@ export function getUserErrorMessage(error: unknown): string {
   if (isApiError(error)) {
     return error.getUserMessage();
   }
-  
+
   if (error instanceof Error) {
     return error.message;
   }
-  
+
   return 'An unexpected error occurred. Please try again.';
 }
 
@@ -213,7 +217,7 @@ export function toErrorState(error: unknown, url?: string): ErrorState {
       url: error.url || url,
     };
   }
-  
+
   if (error instanceof ServerError) {
     return {
       type: 'server',
@@ -224,7 +228,7 @@ export function toErrorState(error: unknown, url?: string): ErrorState {
       url: error.url || url,
     };
   }
-  
+
   if (error instanceof ClientError) {
     return {
       type: 'client',
@@ -235,7 +239,7 @@ export function toErrorState(error: unknown, url?: string): ErrorState {
       url: error.url || url,
     };
   }
-  
+
   if (error instanceof TimeoutError) {
     return {
       type: 'timeout',
@@ -246,7 +250,7 @@ export function toErrorState(error: unknown, url?: string): ErrorState {
       url: error.url || url,
     };
   }
-  
+
   if (error instanceof ValidationError) {
     return {
       type: 'validation',
@@ -257,7 +261,7 @@ export function toErrorState(error: unknown, url?: string): ErrorState {
       url: error.url || url,
     };
   }
-  
+
   // Fallback for unknown error types
   const message = error instanceof Error ? error.message : 'An unexpected error occurred';
   return {

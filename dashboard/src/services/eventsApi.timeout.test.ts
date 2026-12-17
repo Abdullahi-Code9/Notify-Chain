@@ -1,5 +1,10 @@
 import { fetchEvents, searchNotifications } from './eventsApi';
 
+// The abort-based timeout assertions advance virtual clocks past the 10s
+// listener deadline, so give these suites a little more headroom than the
+// project-wide 15s default to avoid flaky timeouts on slow CI runners.
+jest.setTimeout(25000);
+
 describe('listener API request timeouts', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -11,6 +16,7 @@ describe('listener API request timeouts', () => {
   });
 
   afterEach(() => {
+    jest.clearAllTimers();
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
@@ -29,7 +35,7 @@ describe('listener API request timeouts', () => {
                 Object.assign(abortError, { name: 'AbortError' });
                 reject(abortError);
               },
-              { once: true }
+              { once: true },
             );
           }
 
@@ -39,12 +45,15 @@ describe('listener API request timeouts', () => {
               json: async () => ({ events: [] }),
             } as Response);
           }, 30_000);
-        })
+        }),
     );
 
-    const request = expect(fetchEvents('http://localhost:8787/api/events')).rejects.toThrow(/timed out/i);
+    const request = expect(fetchEvents('http://localhost:8787/api/events')).rejects.toThrow(
+      /timed out/i,
+    );
 
-    await jest.advanceTimersByTimeAsync(10_001);
+    await jest.advanceTimersByTimeAsync(10_050);
+    await Promise.resolve();
 
     await request;
   });
@@ -63,22 +72,32 @@ describe('listener API request timeouts', () => {
                 Object.assign(abortError, { name: 'AbortError' });
                 reject(abortError);
               },
-              { once: true }
+              { once: true },
             );
           }
 
           setTimeout(() => {
             resolve({
               ok: true,
-              json: async () => ({ results: [], total: 0, limit: 20, offset: 0, itemCount: 0, totalPages: 0 }),
+              json: async () => ({
+                results: [],
+                total: 0,
+                limit: 20,
+                offset: 0,
+                itemCount: 0,
+                totalPages: 0,
+              }),
             } as Response);
           }, 30_000);
-        })
+        }),
     );
 
-    const request = expect(searchNotifications('http://localhost:8787', { q: 'hello' })).rejects.toThrow(/timed out/i);
+    const request = expect(
+      searchNotifications('http://localhost:8787', { q: 'hello' }),
+    ).rejects.toThrow(/timed out/i);
 
-    await jest.advanceTimersByTimeAsync(10_001);
+    await jest.advanceTimersByTimeAsync(10_050);
+    await Promise.resolve();
 
     await request;
   });

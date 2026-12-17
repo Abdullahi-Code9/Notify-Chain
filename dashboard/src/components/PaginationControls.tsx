@@ -33,11 +33,18 @@ export const PaginationControls = memo(function PaginationControls({
     onPageChange(Math.min(pageCount, page + 1));
   }, [page, pageCount, onPageChange]);
 
-  const handleLimitChange = useCallback((event: React.ChangeEvent<HTMLSelectElement>) => {
-    onLimitChange(Number(event.target.value));
-  }, [onLimitChange]);
+  const handleLimitChange = useCallback(
+    (event: React.ChangeEvent<HTMLSelectElement>) => {
+      onLimitChange(Number(event.target.value));
+    },
+    [onLimitChange],
+  );
 
   const formattedTotal = totalCount.toLocaleString();
+  const summaryText =
+    summaryLabel === 'events'
+      ? `${formattedTotal} total events`
+      : `${formattedTotal} total ${summaryLabel}`;
 
   return (
     <section className="pagination-controls" aria-label="Pagination controls">
@@ -45,7 +52,7 @@ export const PaginationControls = memo(function PaginationControls({
         <span>
           Page {page} of {pageCount}
         </span>
-        <span>{formattedTotal} total events</span>
+        <span>{summaryText}</span>
       </div>
 
       <div className="pagination-controls__actions">
