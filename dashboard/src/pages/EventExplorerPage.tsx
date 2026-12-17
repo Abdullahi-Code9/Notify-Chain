@@ -30,7 +30,7 @@ import { generateMockEvents } from '../utils/eventData';
 import { restoreWalletSession } from '../services/wallet';
 import type { BlockchainEvent } from '../types/event';
 import { useWalletAccountSync } from '../hooks/useWalletAccountSync';
-import { parseSelectedEventId } from '../utils/eventUrlState';
+import { parseSelectedEventId, buildEventDetailHash } from '../utils/eventUrlState';
 
 const DEFAULT_EVENT_COUNT = 5000;
 const DEFAULT_LIMIT = 12;
@@ -337,6 +337,10 @@ export function EventExplorerPage() {
     window.location.hash = `contract-detail?address=${contractAddress}`;
   }, []);
 
+  const handleOpenEventDetail = useCallback((event: BlockchainEvent) => {
+    window.location.hash = buildEventDetailHash(event.eventId);
+  }, []);
+
   const handleCloseDrawer = useCallback(() => {
     setSelectedNotification(null);
     replaceSelectedEventInUrl(null);
@@ -455,6 +459,7 @@ export function EventExplorerPage() {
           onSelectEvent={handleSelectEvent}
           contractStatuses={contractStatuses}
           onContractClick={handleContractClick}
+          onOpenDetail={handleOpenEventDetail}
         />
       ) : (
         <EmptyState

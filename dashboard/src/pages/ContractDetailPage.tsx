@@ -5,6 +5,7 @@ import { EmptyState } from '../components/EmptyState';
 import { CopyButton } from '../components/CopyButton';
 import { EventCard } from '../components/EventCard';
 import { formatTimestamp as formatTime } from '../utils/formatTime';
+import { buildEventDetailHash } from '../utils/eventUrlState';
 
 interface ContractStats {
   totalEvents: number;
@@ -186,12 +187,8 @@ export function ContractDetailPage({ contractAddress }: { contractAddress: strin
   }, []);
 
   const handleEventClick = useCallback((event: BlockchainEvent) => {
-    // Navigate to event explorer with the event selected
-    window.location.hash = 'explorer';
-    // Store the selected event ID in URL params for the explorer to pick up
-    const url = new URL(window.location.href);
-    url.searchParams.set('eventId', event.eventId);
-    window.history.replaceState({}, '', `${url.pathname}${url.search}#explorer`);
+    // Deep-link straight into the dedicated event detail view (#1279).
+    window.location.hash = buildEventDetailHash(event.eventId);
   }, []);
 
   if (loading) {

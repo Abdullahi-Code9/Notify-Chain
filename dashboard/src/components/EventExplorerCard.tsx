@@ -25,6 +25,8 @@ export interface EventExplorerCardProps {
   onSelect?: (event: BlockchainEvent) => void;
   contractStatuses?: ContractStatus[];
   onContractClick?: (contractAddress: string) => void;
+  /** Opens the dedicated detail route for this event (#1279). */
+  onOpenDetail?: (event: BlockchainEvent) => void;
 }
 
 export const EventExplorerCard = memo(function EventExplorerCard({
@@ -34,6 +36,7 @@ export const EventExplorerCard = memo(function EventExplorerCard({
   onSelect,
   contractStatuses = [],
   onContractClick,
+  onOpenDetail,
 }: EventExplorerCardProps) {
   const contractStatus = contractStatuses.find(
     (status) => status.address === event.contractAddress,
@@ -102,6 +105,19 @@ export const EventExplorerCard = memo(function EventExplorerCard({
 
       <div className="event-explorer__cell" data-label="Event" role="cell">
         <p className="event-explorer__event-name">{label}</p>
+        {onOpenDetail && (
+          <button
+            type="button"
+            className="event-explorer__detail-button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenDetail(event);
+            }}
+            aria-label={`Open detail page for ${label}`}
+          >
+            Details
+          </button>
+        )}
       </div>
 
       <div className="event-explorer__cell" data-label="Kind" role="cell">

@@ -24,7 +24,8 @@ export type Tab =
   | 'templates'
   | 'channels'
   | 'rpc-benchmark'
-  | 'contract-detail';
+  | 'contract-detail'
+  | 'event-detail';
 
 export interface NavItem {
   id: Tab;
@@ -94,6 +95,44 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'Diagnostics',
   },
 ];
+
+/**
+ * Tabs that render a panel but never appear in the navigation lists because
+ * they are parameterized detail routes (contract-detail?address=…,
+ * event-detail?eventId=…).
+ */
+export const DETAIL_ROUTE_ITEMS: NavItem[] = [
+  { id: 'contract-detail', label: 'Contract Details' },
+  { id: 'event-detail', label: 'Event Details' },
+];
+
+/** Every tab that can render a panel, including hidden detail routes (#1279). */
+export const PANEL_TABS: NavItem[] = [...NAV_ITEMS, ...DETAIL_ROUTE_ITEMS];
+
+/**
+ * Resolves the active tab from a location hash.
+ *
+ * Handles both exact tab hashes (`#explorer`) and parameterized detail routes
+ * (`#contract-detail?address=…`, `#event-detail?eventId=…`) so direct
+ * navigation keeps working on hard loads and hash changes (#1279).
+ */
+export function resolveTabFromHash(hash: string): Tab | null {
+  const value = hash.replace(/^#/, '');
+
+  if (PANEL_TABS.some((item) => item.id === value)) {
+    return value as Tab;
+  }
+
+  if (value.startsWith('contract-detail?')) {
+    return 'contract-detail';
+  }
+
+  if (value.startsWith('event-detail?')) {
+    return 'event-detail';
+  }
+
+  return null;
+}
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',

@@ -8968,3 +8968,194 @@ textarea {
 [data-theme='light'] .event-filters__clear-all {
   color: #475069;
 }
+
+/* Dedicated event detail view (#1279) */
+.event-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.event-detail__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+.event-detail__eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8b94a8;
+}
+.event-detail__title {
+  margin: 4px 0 8px;
+  font-size: 1.5rem;
+}
+.event-detail__badges {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.event-detail__category {
+  color: #9aa4bf;
+  font-size: 0.8rem;
+}
+.event-detail__section {
+  border: 1px solid rgba(139, 148, 168, 0.25);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: rgba(18, 22, 30, 0.72);
+}
+.event-detail__section-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.event-detail__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed rgba(139, 148, 168, 0.18);
+}
+.event-detail__row:last-child {
+  border-bottom: none;
+}
+.event-detail__row--stack {
+  align-items: flex-start;
+  flex-direction: column;
+}
+.event-detail__label {
+  min-width: 150px;
+  color: #8b94a8;
+  font-size: 0.8rem;
+}
+.event-detail__value {
+  font-family: 'SF Mono', 'Fira Code', 'Roboto Mono', monospace;
+  font-size: 0.86rem;
+  color: #d7dcf0;
+  word-break: break-all;
+}
+.event-detail__value--wrap {
+  white-space: pre-wrap;
+}
+.event-detail__muted {
+  color: #7b8496;
+  font-size: 0.76rem;
+}
+.event-detail__row-actions,
+.event-detail__payload-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.event-detail__payload-header {
+  width: 100%;
+  justify-content: space-between;
+}
+.event-detail__payload {
+  margin: 0;
+  width: 100%;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(10, 13, 20, 0.9);
+  border: 1px solid rgba(139, 148, 168, 0.2);
+  color: #cfd7ee;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+.event-detail__topics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.event-detail__topic-item code {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(10, 13, 20, 0.85);
+  color: #b9c4e6;
+  word-break: break-all;
+  font-size: 0.8rem;
+}
+.event-detail__link-button {
+  border: 1px solid rgba(91, 125, 255, 0.45);
+  background: rgba(91, 125, 255, 0.12);
+  color: #cbd5f5;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.event-detail__link-button:hover,
+.event-detail__link-button:focus-visible {
+  background: rgba(91, 125, 255, 0.28);
+}
+.event-detail__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.event-detail__skeleton-title,
+.event-detail__skeleton-row {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #232a38 25%, #2d3648 50%, #232a38 75%);
+}
+.event-detail__skeleton-title {
+  height: 42px;
+}
+.event-detail__skeleton-row {
+  height: 22px;
+}
+.event-explorer__detail-button {
+  margin-top: 4px;
+  border: 1px solid rgba(91, 125, 255, 0.4);
+  background: rgba(91, 125, 255, 0.1);
+  color: #cbd5f5;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.event-explorer__detail-button:hover,
+.event-explorer__detail-button:focus-visible {
+  background: rgba(91, 125, 255, 0.25);
+}
+.drawer__footer {
+  padding: 10px 16px 14px;
+  border-top: 1px solid rgba(139, 148, 168, 0.2);
+}
+[data-theme='light'] .event-detail__section {
+  background: #ffffff;
+  border-color: #e2e6ee;
+}
+[data-theme='light'] .event-detail__label {
+  color: #5b6478;
+}
+[data-theme='light'] .event-detail__value,
+[data-theme='light'] .event-detail__payload,
+[data-theme='light'] .event-detail__topic-item code {
+  color: #1f2740;
+}
+[data-theme='light'] .event-detail__payload,
+[data-theme='light'] .event-detail__topic-item code {
+  background: #f4f6fb;
+}
+[data-theme='light'] .event-detail__muted,
+[data-theme='light'] .event-detail__category {
+  color: #667089;
+}
+[data-theme='light'] .event-detail__link-button,
+[data-theme='light'] .event-explorer__detail-button {
+  color: #2f4bb3;
+  border-color: #b6c4ff;
+  background: #eef2ff;
+}

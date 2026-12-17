@@ -15,7 +15,13 @@ import { RpcBenchmarkPage } from './pages/RpcBenchmarkPage';
 import { ContractDetailPage } from './pages/ContractDetailPage';
 
 import { ThemeToggle } from './components/ThemeToggle';
-import { MobileNavDrawer, NAV_ITEMS, type Tab } from './components/MobileNavDrawer';
+import {
+  MobileNavDrawer,
+  NAV_ITEMS,
+  PANEL_TABS,
+  resolveTabFromHash,
+  type Tab,
+} from './components/MobileNavDrawer';
 import { ToastProvider } from './context/ToastContext';
 import { useTheme } from './hooks/useTheme';
 import { useIsMobileNav } from './hooks/useMediaQuery';
@@ -27,21 +33,12 @@ import { SyncStatus } from './components/SyncStatus';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { EmptyState } from './components/EmptyState';
+import { EventDetailPage } from './pages/EventDetailPage';
 
 export function App() {
   const [tab, setTab] = useState<Tab>(() => {
-    const hash = window.location.hash.slice(1);
-
-    // Handle contract-detail route with address parameter
-    if (hash.startsWith('contract-detail?')) {
-      return 'contract-detail';
-    }
-
-    if (NAV_ITEMS.some((item) => item.id === hash)) {
-      return hash as Tab;
-    }
-
-    return 'explorer';
+    const resolved = resolveTabFromHash(window.location.hash.slice(1));
+    return resolved ?? 'explorer';
   });
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -129,10 +126,9 @@ export function App() {
   // Update the active tab when the URL hash changes
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash.slice(1);
-
-      if (NAV_ITEMS.some((item) => item.id === hash)) {
-        setTab(hash as Tab);
+      const resolved = resolveTabFromHash(window.location.hash.slice(1));
+      if (resolved) {
+        setTab(resolved);
       }
     };
 
@@ -175,7 +171,7 @@ export function App() {
         }
       >
         <main id="main-content" tabIndex={-1}>
-          {NAV_ITEMS.map((item) => (
+          {PANEL_TABS.map((item) => (
             <div
               key={item.id}
               role="tabpanel"
@@ -319,6 +315,36 @@ function renderPanel(tab: Tab, events: any[]) {
       return (
         <ErrorBoundary section="Contract Details">
           <ContractDetailPage contractAddress={contractAddress} />
+        </ErrorBoundary>
+      );
+    }
+
+    case 'event-detail': {
+      const hash = window.location.hash.slice(1);
+      const params = new URLSearchParams(hash.split('?')[1] || '');
+      const eventId = params.get('eventId');
+
+      if (!eventId) {
+        return (
+          <ErrorBoundary section="Event Details">
+            <EmptyState
+              icon="🔎"
+              title="Event identifier required"
+              message="Please provide an event identifier to view its details."
+              action={{
+                label: 'Go to Event Explorer',
+                onClick: () => {
+                  window.location.hash = 'explorer';
+                },
+              }}
+            />
+          </ErrorBoundary>
+        );
+      }
+
+      return (
+        <ErrorBoundary section="Event Details">
+          <EventDetailPage eventId={eventId} />
         </ErrorBoundary>
       );
     }

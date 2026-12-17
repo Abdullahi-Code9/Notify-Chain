@@ -24,6 +24,8 @@ interface EventExplorerTableProps {
   onSelectEvent?: (event: BlockchainEvent) => void;
   contractStatuses?: unknown[];
   onContractClick?: (contractAddress: string) => void;
+  /** Opens the dedicated detail route for an event row (#1279). */
+  onOpenDetail?: (event: BlockchainEvent) => void;
 }
 
 export function loadColumnWidths(): number[] {
@@ -94,6 +96,7 @@ export const EventExplorerTable = memo(function EventExplorerTable({
   events,
   onSelectEvent,
   onContractClick,
+  onOpenDetail,
 }: EventExplorerTableProps) {
   const [columnWidths, setColumnWidths] = useState<number[]>(loadColumnWidths);
 
@@ -274,6 +277,7 @@ export const EventExplorerTable = memo(function EventExplorerTable({
                 isCopied={isCopied(event.contractAddress)}
                 onSelect={handleSelectEvent}
                 onContractClick={onContractClick}
+                onOpenDetail={onOpenDetail}
               />
             ))}
           </div>

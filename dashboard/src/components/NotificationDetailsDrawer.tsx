@@ -4,6 +4,7 @@ import { formatTimestamp } from '../utils/formatTime';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { getEventTypePresentation } from '../utils/eventTypeMapping';
 import { formatRawPayload, copyPayloadToClipboard } from '../utils/payloadViewer';
+import { buildEventDetailHash } from '../utils/eventUrlState';
 
 type FetchState<T> =
   | { status: 'idle' }
@@ -466,6 +467,18 @@ export function NotificationDetailsDrawer({
             </ol>
           )}
         </section>
+
+        <footer className="drawer__footer">
+          <button
+            type="button"
+            className="drawer__action"
+            onClick={() => {
+              window.location.hash = buildEventDetailHash(notification.eventId);
+            }}
+          >
+            Open full detail view
+          </button>
+        </footer>
       </aside>
     </div>
   );
